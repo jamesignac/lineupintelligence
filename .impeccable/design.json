@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-14T05:20:00Z",
+  "title": "Design System: LineupIntelligence",
+  "extensions": {
+    "shadows": [
+      {
+        "name": "share-button",
+        "value": "0 2px 3px #20292105",
+        "purpose": "Faint lift for the share action."
+      },
+      {
+        "name": "segmented-selection",
+        "value": "0 1px 3px #20292110",
+        "purpose": "Separate selected chart mode from its track."
+      },
+      {
+        "name": "player-dialog",
+        "value": "0 20px 70px #10291830",
+        "purpose": "Protected focus above the workspace."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-transition",
+        "value": "background-color .15s, color .15s, border-color .15s",
+        "purpose": "Quiet interaction feedback."
+      },
+      {
+        "name": "loading",
+        "value": "spin .8s linear infinite",
+        "purpose": "Activity indicator; disabled with reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "1600px"
+      },
+      {
+        "name": "compact-desktop",
+        "value": "1250px"
+      },
+      {
+        "name": "top-navigation",
+        "value": "900px"
+      },
+      {
+        "name": "mobile",
+        "value": "640px"
+      }
+    ],
+    "focus": {
+      "outline": "2px solid var(--green)",
+      "offset": "3px"
+    },
+    "mobileInteraction": {
+      "minimumReviewedTarget": "44px",
+      "rosterBehavior": "Collapse after a valid selection; expose Edit lineup."
+    }
+  },
+  "components": [
+    {
+      "name": "Standard button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Quiet bordered action.",
+      "html": "<button class=\"ds-button\">Share analysis</button>",
+      "css": ".ds-button{font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;color:var(--ink,#202921);background:#fff;border:1px solid #d7dfd3;border-radius:6px;height:40px;padding:0 14px;cursor:pointer;transition:background-color .15s}.ds-button:hover{background:#eff2eb}.ds-button:focus-visible{outline:2px solid var(--green,#245b41);outline-offset:3px}.ds-button:disabled{opacity:.45;cursor:not-allowed}"
+    },
+    {
+      "name": "Text action",
+      "kind": "button",
+      "description": "Low-emphasis link-like control.",
+      "html": "<button class=\"ds-text\">Edit lineup</button>",
+      "css": ".ds-text{font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;color:var(--green,#245b41);background:none;border:0;padding:0;cursor:pointer}.ds-text:hover{text-decoration:underline;text-underline-offset:3px}.ds-text:focus-visible{outline:2px solid var(--green,#245b41);outline-offset:3px}"
+    },
+    {
+      "name": "Search field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Compact roster or lineup search.",
+      "html": "<label class=\"ds-search\"><span>Find a teammate</span><input placeholder=\"Player name\" aria-label=\"Find a teammate\"></label>",
+      "css": ".ds-search{font-family:'DM Sans',sans-serif;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted,#637064)}.ds-search input{font:inherit;height:40px;padding:0 12px;border:1px solid var(--line,#dee3da);border-radius:6px;background:#fafbf8;color:var(--ink,#202921);caret-color:var(--green,#245b41)}.ds-search input::placeholder{color:#6c776e}.ds-search input:focus-visible{outline:2px solid var(--green,#245b41);outline-offset:3px}"
+    },
+    {
+      "name": "Navigation item",
+      "kind": "nav",
+      "description": "Selected analytical tool in the dark rail.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Analysis tools\"><button aria-current=\"page\">Experimenter</button><button>Lineup viewer</button></nav>",
+      "css": ".ds-nav{background:#202921;padding:12px;display:flex;flex-direction:column;gap:6px;border-radius:7px}.ds-nav button{font-family:'DM Sans',sans-serif;font-size:13px;text-align:left;color:#b8c4b7;background:none;border:0;border-radius:7px;padding:13px 12px;cursor:pointer}.ds-nav button[aria-current]{color:#f5faf2;background:#354638}.ds-nav button:hover{background:#2c392e;color:#fff}.ds-nav button:focus-visible{outline:2px solid #b1d0b4;outline-offset:3px}"
+    },
+    {
+      "name": "Selected player chip",
+      "kind": "chip",
+      "description": "Player inspection and removal remain separate actions.",
+      "html": "<span class=\"ds-chip\"><button>Jayson Tatum</button><button aria-label=\"Remove Jayson Tatum\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></button></span>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:5px;background:#f0f3ed;border:1px solid #e3e8df;border-radius:4px}.ds-chip button{font-family:'DM Sans',sans-serif;font-size:11px;color:var(--ink,#202921);background:none;border:0;padding:6px 7px;cursor:pointer}.ds-chip button:hover{text-decoration:underline}.ds-chip button:focus-visible{outline:2px solid var(--green,#245b41);outline-offset:3px}"
+    },
+    {
+      "name": "Work panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "A flat white analytical surface.",
+      "html": "<section class=\"ds-panel\"><h2>Shot distribution</h2><p>Actual attempts while this unit shared the floor.</p></section>",
+      "css": ".ds-panel{font-family:'DM Sans',sans-serif;background:#fff;color:var(--ink,#202921);border:1px solid var(--line,#dee3da);border-radius:12px;padding:24px}.ds-panel h2{font-size:16px;font-weight:600;letter-spacing:-.02em;margin:0}.ds-panel p{font-size:12px;color:var(--muted,#637064);margin:8px 0 0}"
+    },
+    {
+      "name": "Percentile badge",
+      "kind": "custom",
+      "description": "Compact qualified-peer rank with a textual label.",
+      "html": "<span class=\"ds-rank\" title=\"83rd percentile; higher is better\">83 <small>pct</small></span>",
+      "css": ".ds-rank{font-family:'DM Sans',sans-serif;display:inline-flex;align-items:center;gap:2px;padding:2px 4px;font-size:10px;font-weight:500;line-height:1.25;color:#2f6745;background:#e5f0e1;border-radius:3px;font-variant-numeric:tabular-nums}.ds-rank small{font-size:8px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Editorial Sports Annual",
+    "overview": "An operating surface for close reading of basketball statistics. Warm paper, precise alignment, compact controls and restrained forest-green selections let the court and measured results carry the visual interest. The interface uses flat surfaces rather than decorative effects.",
+    "keyCharacteristics": [
+      "Clear numerical alignment and visible analytical scope.",
+      "Quiet surfaces with a distinct dark navigation rail.",
+      "A geometric court paired with accessible shooting summaries.",
+      "Mobile selection controls that yield space to the results."
+    ],
+    "rules": [
+      {
+        "name": "The Alignment Rule",
+        "body": "Keep numerical columns aligned and preserve their tabular figures; use weight and spacing before adding visual decoration.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do preserve visible scope, sample size and coverage alongside analytical results.",
+      "Do use real court geometry, descriptive chart text and consistent icons.",
+      "Do retain readable mobile labels and generous interaction targets."
+    ],
+    "donts": [
+      "Don't replace the restrained surfaces with gradients, glass, ornamental charts or oversized rounded cards.",
+      "Don't use color as the only signal of selection, shot outcome or analytical meaning.",
+      "Don't promote page-specific layout into a rule for every future surface."
+    ]
+  }
+}

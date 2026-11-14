@@ -1,0 +1,807 @@
+import { useEffect, useId, useRef, useState } from "react";
+import {
+  AlertCircle,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Info,
+  Search,
+  X,
+} from "lucide-react";
+import { initials, number, signed, useApi, query } from "./api";
+import { metricLabels } from "./types";
+import type { Player, PlayerDetail, Scope, Shooting, Unit } from "./types";
+
+export function Notice({
+  error,
+  retry,
+}: {
+  error: string;
+  retry?: () => void;
+}) {
+  return (
+    <div className="notice" role="alert">
+      <AlertCircle size={18} />
+      <span>{error}</span>
+      {retry && <button onClick={retry}>Try again</button>}
+    </div>
+  );
+}
+export function Loading({ label = "Loading NBA data" }: { label?: string }) {
+  return (
+    <div className="loading" role="status">
+      <span className="loader" />
+      {label}…
+    </div>
+  );
+}
+export function Empty({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="empty">
+      <Info size={22} />
+      <h3>{title}</h3>
+      <p>{children}</p>
+    </div>
+  );
+}
+
+export function Percentile({ value }: { value: number | null | undefined }) {
+  if (value == null)
+    return (
+      <span
+        className="rank rank-empty"
+        title="Not enough qualifying possessions"
+      >
+        —
+      </span>
+    );
+  return (
+    <span
+      className={`rank ${value >= 75 ? "rank-high" : value <= 25 ? "rank-low" : ""}`}
+      title={`${value}th percentile; higher is better`}
+    >
+      {value}
+      <span>pct</span>
+    </span>
+  );
+}
+
+export function PlayerPicker({
+  roster,
+  selected,
+  onChange,
+  onProfile,
+  loading,
+  error,
+}: {
+  roster: Player[];
+  selected: number[];
+  onChange: (ids: number[]) => void;
+  onProfile: (id: number) => void;
+  loading: boolean;
+  error: string | null;
+}) {
+  const [search, setSearch] = useState("");
+  const [collapsed, setCollapsed] = useState(true);
+  const toggle = (id: number) =>
+    onChange(
+      selected.includes(id)
+        ? selected.filter((p) => p !== id)
+        : selected.length < 5
+          ? [...selected, id]
+          : selected,
+    );
+  const visible = roster.filter((p) =>
+    p.name.toLowerCase().includes(search.toLowerCase()),
+  );
+  const isCollapsed = collapsed && selected.length >= 2;
+  return (
+    <section
+      className={`picker panel ${isCollapsed ? "is-collapsed" : ""}`}
+      aria-label="Lineup player selection"
+    >
+      <div className="section-heading">
+        <h2>Your lineup</h2>
+        <span className="count">{selected.length} / 5</span>
+        <button
+          className="roster-collapse text-button"
+          onClick={() => setCollapsed(!isCollapsed)}
+          aria-expanded={!isCollapsed}
+        >
+          {isCollapsed ? "Edit lineup" : "Hide roster"}
+          <ChevronDown size={16} />
+        </button>
+      </div>
+      <p className="muted picker-help">
+        Select 2–5 teammates to see their shared minutes.
+      </p>
+      <div className="roster-content">
+        <label className="search-input">
+          <Search size={16} />
+          <input
+            aria-label="Find a teammate"
+            placeholder="Find a teammate"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
+        {loading ? (
+          <Loading label="Loading roster" />
+        ) : error ? (
+          <Notice error={error} />
+        ) : !roster.length ? (
+          <Empty title="No roster yet">
+            There are no imported games for this team and scope.
+          </Empty>
+        ) : (
+          <div className="roster-list">
+            {visible.map((p) => (
+              <div
+                className={`roster-row ${selected.includes(p.id) ? "selected" : ""}`}
+                key={p.id}
+              >
+                <button
+                  className="roster-select"
+                  aria-pressed={selected.includes(p.id)}
+                  disabled={!selected.includes(p.id) && selected.length === 5}
+                  onClick={() => toggle(p.id)}
+                >
+                  <span className="check-box">
+                    {selected.includes(p.id) && <Check size={12} />}
+                  </span>
+                  <span className="player-avatar">{initials(p.name)}</span>
+                  <span className="roster-name">
+                    {p.name}
+                    <small>
+                      {p.position || "Player"}
+                      {p.jersey && ` · #${p.jersey}`}
+                    </small>
+                  </span>
+                </button>
+                <button
+                  className="icon-button profile-link"
+                  title={`Open ${p.name}'s player card`}
+                  aria-label={`Open player card for ${p.name}`}
+                  onClick={() => onProfile(p.id)}
+                >
+                  <ArrowUpRight size={15} />
+                </button>
+              </div>
+            ))}
+            {!visible.length && (
+              <p className="muted">No teammates match “{search}”.</p>
+            )}
+          </div>
+        )}
+        <div className="picker-footer">
+          <span>{roster.length} players in imported games</span>
+          <button
+            className="text-button"
+            onClick={() => onChange([])}
+            disabled={!selected.length}
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function Metrics({ unit }: { unit: Unit }) {
+  const items: [string, number | null, boolean][] = [
+    ["net_rating", unit.net_rating, true],
+    ["off_rating", unit.off_rating, false],
+    ["def_rating", unit.def_rating, false],
+    ["efg", unit.efg, false],
+  ];
+  return (
+    <div className="metrics-strip">
+      {items.map(([key, value, isSigned]) => (
+        <div key={key} className="metric">
+          <div className="metric-label">
+            {metricLabels[key]}
+            <Percentile value={unit.percentiles[key]} />
+          </div>
+          <strong
+            className={
+              isSigned && value != null
+                ? value >= 0
+                  ? "positive"
+                  : "negative"
+                : ""
+            }
+          >
+            {isSigned ? signed(value) : number(value)}
+            {key === "efg" && value !== null && <span>%</span>}
+          </strong>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ShotChart({
+  shooting,
+  title = "Shot distribution",
+  compact = false,
+}: {
+  shooting: Shooting;
+  title?: string;
+  compact?: boolean;
+}) {
+  const clipId = useId();
+  const [filter, setFilter] = useState("all");
+  const [density, setDensity] = useState(false);
+  const [fullCourt, setFullCourt] = useState(false);
+  const shots = shooting.shots.filter(
+    (s) =>
+      s.x !== null &&
+      s.y !== null &&
+      (filter === "all" || (filter === "made" ? s.made : !s.made)),
+  );
+  const upperBound = fullCourt ? 887.5 : 417.5;
+  const visibleShots = shots.filter(
+    (s) => s.x! >= -250 && s.x! <= 250 && s.y! >= -52.5 && s.y! <= upperBound,
+  );
+  const beyondHalf = shots.filter(
+    (s) => s.y! > 417.5 && s.y! <= 887.5 && Math.abs(s.x!) <= 250,
+  ).length;
+  const invalidBounds = shots.filter(
+    (s) => s.x! < -250 || s.x! > 250 || s.y! < -52.5 || s.y! > 887.5,
+  ).length;
+  const bins = new Map<
+    string,
+    { x: number; y: number; n: number; made: number }
+  >();
+  visibleShots.forEach((s) => {
+    const x = Math.max(-250, Math.min(250, Math.round(s.x! / 20) * 20)),
+      y = Math.max(-52.5, Math.min(upperBound, Math.round(s.y! / 20) * 20)),
+      key = `${x}:${y}`;
+    const b = bins.get(key) || { x, y, n: 0, made: 0 };
+    b.n++;
+    b.made += Number(s.made);
+    bins.set(key, b);
+  });
+  const max = Math.max(1, ...Array.from(bins.values()).map((b) => b.n));
+  const pct = shooting.attempts
+    ? (100 * shooting.made) / shooting.attempts
+    : null;
+  return (
+    <section className={`shot-panel ${compact ? "compact" : ""}`}>
+      <div className="section-heading">
+        <div>
+          <h2>{title}</h2>
+          <p className="muted">
+            {number(shooting.made, 0)} / {number(shooting.attempts, 0)} FG{" "}
+            <span className="divider-dot">·</span> {number(pct)}%
+          </p>
+        </div>
+        <div className="segmented" aria-label="Shot display">
+          <button
+            className={density ? "active" : ""}
+            aria-pressed={density}
+            onClick={() => setDensity(true)}
+          >
+            Density
+          </button>
+          <button
+            className={!density ? "active" : ""}
+            aria-pressed={!density}
+            onClick={() => setDensity(false)}
+          >
+            Shots
+          </button>
+        </div>
+      </div>
+      <div className="court-wrap">
+        <svg
+          viewBox={fullCourt ? "-270 -70 540 1035" : "-270 -70 540 565"}
+          className="court"
+          role="img"
+          aria-label={`NBA ${fullCourt ? "full" : "half"} court showing ${visibleShots.length} of ${shots.length} located attempts. ${shooting.made} of ${shooting.attempts} total attempts made.`}
+        >
+          <defs>
+            <clipPath id={clipId}>
+              <rect
+                x="-250"
+                y="-52.5"
+                width="500"
+                height={fullCourt ? 940 : 470}
+              />
+            </clipPath>
+          </defs>
+          <g className="court-lines">
+            <rect
+              x="-250"
+              y="-52.5"
+              width="500"
+              height={fullCourt ? 940 : 470}
+            />
+            <path d="M-220 -52.5V92.5 A237.5 237.5 0 0 0 220 92.5V-52.5" />
+            <rect x="-80" y="-52.5" width="160" height="190" />
+            <path d="M-60 137.5a60 60 0 0 0 120 0 M-60 137.5a60 60 0 0 1 120 0" />
+            <path d="M-40 0a40 40 0 0 0 80 0 M-30 -12.5h60" />
+            <circle r="7.5" />
+            {fullCourt ? (
+              <>
+                <path d="M-250 417.5H250" />
+                <circle cx="0" cy="417.5" r="60" />
+                <g transform="translate(0 835) scale(1 -1)">
+                  <path d="M-220 -52.5V92.5 A237.5 237.5 0 0 0 220 92.5V-52.5" />
+                  <rect x="-80" y="-52.5" width="160" height="190" />
+                  <path d="M-60 137.5a60 60 0 0 0 120 0 M-60 137.5a60 60 0 0 1 120 0 M-40 0a40 40 0 0 0 80 0 M-30 -12.5h60" />
+                  <circle r="7.5" />
+                </g>
+              </>
+            ) : (
+              <path d="M-60 417.5a60 60 0 0 1 120 0" />
+            )}
+          </g>
+          <g className="shot-points" clipPath={`url(#${clipId})`}>
+            {density
+              ? Array.from(bins.entries()).map(([key, b]) => (
+                  <circle
+                    key={key}
+                    cx={b.x}
+                    cy={b.y}
+                    r={4 + 11 * Math.sqrt(b.n / max)}
+                    className={b.made / b.n >= 0.45 ? "made" : "missed"}
+                    opacity={0.28 + 0.58 * Math.sqrt(b.n / max)}
+                  >
+                    <title>
+                      {b.made}/{b.n} made
+                    </title>
+                  </circle>
+                ))
+              : visibleShots.map((s) => (
+                  <circle
+                    key={s.id}
+                    cx={s.x!}
+                    cy={s.y!}
+                    r="3"
+                    className={s.made ? "made" : "missed"}
+                    opacity=".55"
+                  >
+                    <title>{s.description}</title>
+                  </circle>
+                ))}
+          </g>
+          <text
+            x="0"
+            y={fullCourt ? 935 : 463}
+            textAnchor="middle"
+            className="court-caption"
+          >
+            {density
+              ? "SHOT DENSITY · SIZE = ATTEMPTS"
+              : "EVERY LOCATED FIELD-GOAL ATTEMPT"}
+          </text>
+        </svg>
+      </div>
+      <div className="chart-range">
+        <p className="chart-note" aria-live="polite">
+          {visibleShots.length.toLocaleString()} of{" "}
+          {shots.length.toLocaleString()} located attempts in view.
+          {density
+            ? " Density groups nearby attempts."
+            : " Each dot is one attempt."}
+        </p>
+        {(beyondHalf > 0 || fullCourt) && (
+          <button
+            className="button subtle"
+            onClick={() => setFullCourt(!fullCourt)}
+          >
+            {fullCourt
+              ? "Show half court"
+              : `Show full court (${beyondHalf} long-range)`}
+          </button>
+        )}
+      </div>
+      {invalidBounds > 0 && (
+        <p className="chart-note">
+          {invalidBounds} supplied coordinates fall outside NBA court bounds and
+          remain in the shooting totals.
+        </p>
+      )}
+      <div className="chart-footer">
+        <div className="chart-legend">
+          <span>
+            <i className="made-dot" />
+            {density ? "45%+ FG" : "Made"}
+          </span>
+          <span>
+            <i className="missed-dot" />
+            {density ? "Below 45%" : "Missed"}
+          </span>
+        </div>
+        <label className="inline-select">
+          Show
+          <select
+            aria-label="Filter shots"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          >
+            <option value="all">All attempts</option>
+            <option value="made">Made shots</option>
+            <option value="missed">Missed shots</option>
+          </select>
+        </label>
+      </div>
+      {shooting.missing_locations > 0 && (
+        <p className="chart-note">
+          {shooting.missing_locations} attempts have no location and are
+          included in totals.
+        </p>
+      )}
+      {!shooting.attempts && (
+        <p className="chart-note">No shots in this selection.</p>
+      )}
+    </section>
+  );
+}
+
+export function ShootingSplits({
+  shooting,
+  unit,
+}: {
+  shooting: Shooting;
+  unit?: Unit;
+}) {
+  return (
+    <section className="shooting-splits">
+      <h2>A closer look</h2>
+      <p className="muted">Shooting by area</p>
+      <div className="split-table">
+        <div className="split-head">
+          <span>Shot area</span>
+          <span>FG</span>
+          <span>FG%</span>
+        </div>
+        {shooting.zones.map((z) => (
+          <div className="split-row" key={z.name}>
+            <span>{z.name}</span>
+            <span>
+              {z.made}/{z.attempts}
+            </span>
+            <strong>{number(z.pct)}%</strong>
+          </div>
+        ))}
+      </div>
+      {unit && (
+        <>
+          <h3>Possession details</h3>
+          <dl className="detail-list">
+            <div>
+              <dt>Turnover rate</dt>
+              <dd>{number(unit.tov_pct)}%</dd>
+            </div>
+            <div>
+              <dt>Offensive rebound rate</dt>
+              <dd>{number(unit.orb_pct)}%</dd>
+            </div>
+            <div>
+              <dt>FTA per 100 FGA</dt>
+              <dd>{number(unit.ft_rate)}</dd>
+            </div>
+            <div>
+              <dt>Points scored / allowed</dt>
+              <dd>
+                {number(unit.points, 0)} / {number(unit.opp_points, 0)}
+              </dd>
+            </div>
+          </dl>
+        </>
+      )}
+      <div className="method-note">
+        <Info size={16} />
+        <p>
+          Actual shared minutes. Other teammates may change in 2–4 player units.
+          These results describe performance, rather than predict it.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+export function LineupTable({
+  units,
+  onChoose,
+  onProfile,
+  sort = "minutes",
+  direction = "desc",
+  onSort,
+}: {
+  units: Unit[];
+  onChoose: (u: Unit) => void;
+  onProfile: (id: number) => void;
+  sort?: string;
+  direction?: string;
+  onSort?: (key: string) => void;
+}) {
+  const columns = [
+    "minutes",
+    "off_poss",
+    "off_rating",
+    "def_rating",
+    "net_rating",
+    "efg",
+  ];
+  return (
+    <div className="table-scroll">
+      <table className="lineup-table">
+        <thead>
+          <tr>
+            <th scope="col">Lineup</th>
+            {columns.map((key) => (
+              <th scope="col" key={key}>
+                {onSort ? (
+                  <button onClick={() => onSort(key)}>
+                    {metricLabels[key]}
+                    {sort === key ? (
+                      direction === "desc" ? (
+                        <ArrowDown size={12} />
+                      ) : (
+                        <ArrowUp size={12} />
+                      )
+                    ) : null}
+                  </button>
+                ) : (
+                  metricLabels[key]
+                )}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {units.map((u) => (
+            <tr key={u.key}>
+              <td>
+                <div className="table-lineup">
+                  <button
+                    className="team-token"
+                    onClick={() => onChoose(u)}
+                    title="Analyze this lineup"
+                  >
+                    {u.team.abbreviation}
+                  </button>
+                  <div className="lineup-names">
+                    {u.players.map((p, i) => (
+                      <span key={p.id}>
+                        <button onClick={() => onProfile(p.id)}>
+                          {p.name}
+                        </button>
+                        {i < u.players.length - 1 && (
+                          <span className="name-separator"> / </span>
+                        )}
+                      </span>
+                    ))}
+                    <button
+                      className="analyze-link"
+                      onClick={() => onChoose(u)}
+                    >
+                      Explore unit <ArrowUpRight size={12} />
+                    </button>
+                  </div>
+                </div>
+              </td>
+              {columns.map((key) => (
+                <td
+                  key={key}
+                  className={
+                    key === "net_rating"
+                      ? (u.net_rating || 0) >= 0
+                        ? "positive"
+                        : "negative"
+                      : ""
+                  }
+                >
+                  {key === "net_rating"
+                    ? signed(u.net_rating)
+                    : number(
+                        u[key as keyof Unit] as number | null,
+                        key === "off_poss" ? 0 : 1,
+                      )}
+                  {key === "efg" ? "%" : ""}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function Pager({
+  page,
+  total,
+  limit,
+  onChange,
+}: {
+  page: number;
+  total: number;
+  limit: number;
+  onChange: (p: number) => void;
+}) {
+  return (
+    <div className="pagination">
+      <span>
+        {total
+          ? `${(page - 1) * limit + 1}–${Math.min(page * limit, total)} of ${total.toLocaleString()} lineups`
+          : "No qualifying lineups"}
+      </span>
+      <div>
+        <button
+          className="icon-button"
+          aria-label="Previous page"
+          disabled={page <= 1}
+          onClick={() => onChange(page - 1)}
+        >
+          <ChevronLeft size={18} />
+        </button>
+        <span>
+          {page} / {Math.max(1, Math.ceil(total / limit))}
+        </span>
+        <button
+          className="icon-button"
+          aria-label="Next page"
+          disabled={page * limit >= total}
+          onClick={() => onChange(page + 1)}
+        >
+          <ChevronRight size={18} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function ExportButton({ units }: { units: Unit[] }) {
+  const download = () => {
+    const rows = [
+      [
+        "Team",
+        "Players",
+        "Minutes",
+        "Off possessions",
+        "Def possessions",
+        "Off rating",
+        "Def rating",
+        "Net rating",
+        "eFG%",
+      ],
+      ...units.map((u) => [
+        u.team.abbreviation,
+        u.players.map((p) => p.name).join(" / "),
+        u.minutes,
+        u.off_poss,
+        u.def_poss,
+        u.off_rating,
+        u.def_rating,
+        u.net_rating,
+        u.efg,
+      ]),
+    ];
+    const csv = rows
+      .map((r) =>
+        r.map((v) => `"${String(v ?? "").replaceAll('"', '""')}"`).join(","),
+      )
+      .join("\r\n");
+    const url = URL.createObjectURL(
+      new Blob([csv], { type: "text/csv;charset=utf-8" }),
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "lineup-intelligence.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <button
+      className="button subtle"
+      disabled={!units.length}
+      onClick={download}
+    >
+      <Download size={15} />
+      Export page
+    </button>
+  );
+}
+
+export function PlayerCard({
+  id,
+  scope,
+  onClose,
+}: {
+  id: number;
+  scope: Scope;
+  onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const data = useApi<PlayerDetail>(`/api/players/${id}?${query(scope)}`);
+  useEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    return () => element?.close();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      className="player-dialog"
+      onCancel={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      aria-label="Player card"
+    >
+      <div className="dialog-inner">
+        <button
+          className="icon-button close-dialog"
+          onClick={onClose}
+          aria-label="Close player card"
+        >
+          <X size={20} />
+        </button>
+        {data.loading ? (
+          <Loading label="Loading player" />
+        ) : data.error ? (
+          <Notice error={data.error} retry={data.retry} />
+        ) : (
+          data.data && (
+            <>
+              <div className="profile-header">
+                <span className="profile-monogram">
+                  {initials(data.data.name)}
+                </span>
+                <div>
+                  <h2>{data.data.name}</h2>
+                  <p>
+                    {data.data.teams.map((t) => t.abbreviation).join(" / ")}{" "}
+                    <span className="divider-dot">·</span>{" "}
+                    {data.data.position || "NBA player"}
+                    {data.data.jersey && ` · #${data.data.jersey}`}
+                  </p>
+                </div>
+              </div>
+              <p className="profile-scope">
+                {scope.season} {scope.season_type.toLowerCase()} ·{" "}
+                {data.data.stats.games} imported games. Boxscore averages cover
+                the selected date range; the chart also applies the period
+                filter.
+              </p>
+              <dl className="profile-stats">
+                {[
+                  ["PPG", data.data.stats.ppg],
+                  ["RPG", data.data.stats.rpg],
+                  ["APG", data.data.stats.apg],
+                  ["MPG", data.data.stats.mpg],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{number(value as number | null)}</dd>
+                  </div>
+                ))}
+              </dl>
+              <ShotChart
+                shooting={data.data.shooting}
+                compact
+                title="Player shot chart"
+              />
+            </>
+          )
+        )}
+      </div>
+    </dialog>
+  );
+}
