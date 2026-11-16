@@ -29,6 +29,24 @@ def test_actual_nba_game_reconciles_score_shots_and_clock(source_game):
     assert sum(stats.get("points",0) for stats in units.values()) == 233
     assert sum(stats.get("seconds",0) for stats in units.values()) == 5760
     assert all(len(set(players)) == 5 for team,players,period in units)
+    for side in ('homeTeam', 'awayTeam'):
+        team = data['box']['game'][side]
+        other = data['box']['game']['awayTeam' if side == 'homeTeam' else 'homeTeam']
+        totals = {key: sum(s.get(key, 0) for (tid, _, _), s in units.items() if tid == team['teamId'])
+                  for key in ('drb', 'opp_orb')}
+        assert totals['drb'] == team['statistics']['reboundsDefensive'] + team['statistics']['reboundsTeamDefensive']
+        # pbpstats includes real team rebounds and excludes dead-ball bookkeeping.
+        assert totals['opp_orb'] == sum(s.get('orb', 0) for (tid, _, _), s in units.items() if tid == other['teamId'])
+    assert all('drb' in s and 'opp_orb' in s for s in units.values())
+    # The administrative Game End record has possession=0. It must not add
+    # a defensive possession to both teams or swallow the actual final possession.
+    home = data['box']['game']['homeTeam']['teamId']
+    away = data['box']['game']['awayTeam']['teamId']
+    possessions = {tid: {key: sum(s.get(key, 0) for (team, _, _), s in units.items() if team == tid)
+                         for key in ('off_poss', 'def_poss')} for tid in (home, away)}
+    assert possessions[home]['off_poss'] == possessions[away]['def_poss']
+    assert possessions[away]['off_poss'] == possessions[home]['def_poss']
+    assert sum(p['off_poss'] for p in possessions.values()) == 198
 
 
 def test_reimport_is_idempotent_and_bad_revision_preserves_last_valid_game(client, source_game):
@@ -51,6 +69,18 @@ def test_reimport_is_idempotent_and_bad_revision_preserves_last_valid_game(clien
 def test_invalid_game_id_cannot_be_used_as_an_archive_path():
     with pytest.raises(ValueError,match="Invalid NBA game ID"):
         pipeline.ingest_game("../../secrets","2024-25")
+
+
+def test_postgame_memos_cannot_add_possessions(source_game):
+    data, cache = source_game
+    expected = pipeline.parse_game('0022400001', data['box']['game'], cache)
+    last = data['pbp']['game']['actions'][-1]
+    data['pbp']['game']['actions'].append({**last, 'actionNumber': 9999,
+                                         'orderNumber': last['orderNumber'] + 1000,
+                                         'actionType': 'memo', 'subType': '',
+                                         'description': 'Postgame statistical milestone'})
+    (cache/'pbp/live_0022400001.json').write_text(json.dumps(data['pbp']), encoding='utf-8')
+    assert pipeline.parse_game('0022400001', data['box']['game'], cache) == expected
 
 
 def test_game_cannot_be_imported_under_a_different_season():

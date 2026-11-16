@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { query, useApi } from "../api";
-import type { LineupPage, Scope, Team, Unit } from "../types";
+import type { LineupPage, ProfileHandler, Scope, Team, Unit } from "../types";
 import { metricLabels } from "../types";
 import {
   Empty,
@@ -21,7 +21,7 @@ export function Viewer({
   scope: Scope;
   teams: Team[];
   onChoose: (u: Unit) => void;
-  onProfile: (id: number) => void;
+  onProfile: ProfileHandler;
 }) {
   const [size, setSize] = useState(Number(params.get("unit_size")) || 5),
     [team, setTeam] = useState(params.get("viewer_team") || ""),
@@ -125,6 +125,31 @@ export function Viewer({
             onChange={(e) => setMinMinutes(e.target.value)}
           />
         </label>
+        <label>
+          Sort by
+          <select
+            aria-label="Sort lineups by"
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+          >
+            {Object.entries(metricLabels).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Order
+          <select
+            aria-label="Lineup sort order"
+            value={direction}
+            onChange={(e) => setDirection(e.target.value)}
+          >
+            <option value="desc">Highest first</option>
+            <option value="asc">Lowest first</option>
+          </select>
+        </label>
       </div>
       <div className="viewer-tools">
         <label className="search-input">
@@ -176,6 +201,7 @@ export function Viewer({
         <Notice error={data.error} retry={data.retry} />
       ) : data.data?.items.length ? (
         <LineupTable
+          season={scope.season}
           units={data.data.items}
           onChoose={onChoose}
           onProfile={onProfile}

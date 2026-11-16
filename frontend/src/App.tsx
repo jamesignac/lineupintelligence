@@ -63,7 +63,9 @@ export default function App() {
     [right, setRight] = useState<number[]>(
       parseIds(params.get("right_players")),
     );
-  const [profile, setProfile] = useState<number | null>(null),
+  const [profile, setProfile] = useState<{ id: number; teamId: number } | null>(
+      null,
+    ),
     [minimum, setMinimum] = useState(Number(params.get("min_poss")) || 20),
     [shared, setShared] = useState(false),
     [menu, setMenu] = useState(false),
@@ -126,6 +128,8 @@ export default function App() {
     setView("experiment");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+  const openProfile = (id: number, teamId: number) =>
+    setProfile({ id, teamId });
   const changeScope = (s: Scope) => {
     if (s.season !== scope.season || s.season_type !== scope.season_type) {
       setSelected([]);
@@ -275,7 +279,7 @@ export default function App() {
             }}
             selected={selected}
             onSelect={setSelected}
-            onProfile={setProfile}
+            onProfile={openProfile}
             minimum={minimum}
             onMinimum={setMinimum}
             onChoose={choose}
@@ -285,7 +289,7 @@ export default function App() {
             scope={scope}
             teams={teams.data}
             onChoose={choose}
-            onProfile={setProfile}
+            onProfile={openProfile}
           />
         ) : (
           <Compare
@@ -299,7 +303,7 @@ export default function App() {
             setRightTeam={setRightTeam}
             right={right}
             setRight={setRight}
-            onProfile={setProfile}
+            onProfile={openProfile}
           />
         )}
         <footer className="page-footer">
@@ -383,6 +387,18 @@ export default function App() {
                   event-time lineups; possession counts follow pbpstats
                   attribution.
                 </p>
+                <h3>Six lineup factors</h3>
+                <p>
+                  Net rating, eFG%, TOV%, rebounding (ORB% and DRB%), free throw
+                  rate (FTA per 100 FGA), and pace with possession volume.
+                  Rebound rates use available real rebounds, including team
+                  rebounds identified by pbpstats. Pace is the mean offensive
+                  and defensive possession count per 48 shared minutes. Pace and
+                  volume describe style and sample size; neither is ranked as
+                  better. Player photos use the NBA archive for the selected
+                  season and team. When an archived image is unavailable,
+                  initials appear in its place.
+                </p>
               </div>
               <div>
                 <h3>A fair comparison pool</h3>
@@ -401,9 +417,10 @@ export default function App() {
                       ? `Daily refresh is configured through Windows Task Scheduler at ${meta.data.schedule.hour}:00 ${meta.data.schedule.timezone}.`
                       : "The in-process scheduler is disabled."}{" "}
                   The refresh fills every NBA season from{" "}
-                  {meta.data?.schedule.history_start || "2024-25"} through the
-                  current season and re-fetches recent or rejected games for
-                  corrections. Latest run:{" "}
+                  {meta.data?.schedule.history_start ||
+                    "the configured history start"}{" "}
+                  through the current season and re-fetches recent or rejected
+                  games for corrections. Latest run:{" "}
                   {meta.data?.last_import?.status || "not run"}
                   {meta.data?.last_import?.failed
                     ? ` (${meta.data.last_import.failed} games held out)`
@@ -417,7 +434,8 @@ export default function App() {
       </main>
       {profile !== null && (
         <PlayerCard
-          id={profile}
+          id={profile.id}
+          teamId={profile.teamId}
           scope={scope}
           onClose={() => setProfile(null)}
         />

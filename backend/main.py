@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Path as PathParam
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -14,7 +15,8 @@ from sqlalchemy import func, select
 
 from backend import queries
 from backend.config import HISTORY_START_SEASON, REFRESH_HOUR, REFRESH_MODE, ROOT, SCHEDULER_ENABLED, TIMEZONE
-from backend.db import Game, ImportRun, SessionLocal, init_db
+from backend.db import Game, ImportRun, Player, PlayerBox, SessionLocal, init_db
+from backend.photos import get_photo
 from backend.pipeline import sync_history
 
 log = logging.getLogger("lineup.api")
@@ -68,7 +70,7 @@ class Scope(BaseModel):
 
 
 ScopeQuery = Annotated[Scope,Query()]
-Sort = Literal["minutes","games","off_poss","off_rating","def_rating","net_rating","efg","fg_pct","three_pct","tov_pct","orb_pct","ft_rate"]
+Sort = Literal["minutes","games","off_poss","def_poss","off_rating","def_rating","net_rating","efg","fg_pct","three_pct","tov_pct","orb_pct","drb_pct","ft_rate","pace"]
 
 
 @app.get("/api/health")
@@ -140,10 +142,39 @@ def player(player_id:int,scope:ScopeQuery):
     return result
 
 
+@app.get("/api/players/{player_id}/photo", response_class=FileResponse)
+def player_photo(player_id: int):
+    with SessionLocal() as db:
+        if db.get(Player, player_id) is None:
+            raise HTTPException(404, "Player not found")
+    target = get_photo(player_id)
+    if target is None:
+        raise HTTPException(404, "Player photo unavailable", headers={"Cache-Control": "no-store"})
+    return FileResponse(target, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.get('/api/players/{player_id}/photo/{season}/{team_id}', response_class=FileResponse)
+def archived_player_photo(player_id: Annotated[int, PathParam(gt=0,le=2147483647)],
+                          season: Annotated[str, PathParam(pattern=r'^20\d{2}-\d{2}$')],
+                          team_id: Annotated[int, PathParam(gt=0,le=2147483647)]):
+    # Membership is season-wide, independent of the selected quarter or date range.
+    with SessionLocal() as db:
+        membership = db.scalar(select(PlayerBox.player_id).join(Game).where(
+            PlayerBox.player_id==player_id, PlayerBox.team_id==team_id, Game.season==season).limit(1))
+    if membership is None:
+        raise HTTPException(404, 'No imported appearances for this player, season and team', headers={'Cache-Control':'no-store'})
+    target = get_photo(player_id, season, team_id)
+    if target is None:
+        raise HTTPException(404, 'Season photo unavailable', headers={'Cache-Control':'no-store'})
+    return FileResponse(target, media_type='image/png', headers={
+        'Cache-Control':'public, max-age=86400', 'X-Photo-Season':season, 'X-Photo-Team':str(team_id)})
+
+
 DIST = ROOT / "frontend" / "dist"
 if DIST.is_dir():
     app.mount("/assets",StaticFiles(directory=DIST / "assets"),name="assets")
 
     @app.get("/")
     def index():
-        return FileResponse(DIST / "index.html")
+        # The HTML points to hashed assets and must reflect the latest build.
+        return FileResponse(DIST / "index.html", headers={"Cache-Control": "no-store"})

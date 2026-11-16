@@ -29,6 +29,7 @@ from backend.db import Game, ImportRun, Inventory, Player, PlayerBox, SessionLoc
 log = logging.getLogger("lineup.pipeline")
 REFRESH_LOCK = threading.Lock()
 GAME_ID = re.compile(r"^00[24]\d{7}$")
+DERIVED_SOURCE = "NBA live feed / pbpstats; facts-v3"
 
 
 class CompatibleLiveFileLoader(LiveEnhancedPbpFileLoader):
@@ -38,6 +39,13 @@ class CompatibleLiveFileLoader(LiveEnhancedPbpFileLoader):
         # Edited live feeds can place a rebound before its shot in array order.
         # Use the feed's explicit order, not a guessed reordering by description.
         payload["game"]["actions"].sort(key=lambda a:(int(a["period"]),float(a["orderNumber"])))
+        # Administrative Game End records and milestone memos after the final
+        # Period End carry possession=0. They must not become possessions.
+        actions = payload['game']['actions']
+        period_ends = [i for i, a in enumerate(actions) if a.get('actionType') == 'period' and a.get('subType') == 'end']
+        if not period_ends:
+            raise ValueError(f'Missing final period-end event for {game_id}')
+        payload['game']['actions'] = actions[:period_ends[-1] + 1]
         for action in payload["game"]["actions"]:
             if action.get("personId") is None:
                 if action.get("actionType") in {"2pt", "3pt", "freethrow", "substitution"}:
@@ -169,8 +177,22 @@ def parse_game(game_id, box, cache, recover_starters=False):
             elif isinstance(e, Rebound) and e.is_real_rebound:
                 if e.oreb:
                     add(team, units[team], period, "orb", 1)
+                    add(other, units[other], period, "opp_orb", 1)
                 else:
                     add(other, units[other], period, "opp_drb", 1)
+                    add(team, units[team], period, "drb", 1)
+
+    for values in stats.values():
+        # Explicit zeros distinguish rebuilt facts from archives lacking these counters.
+        values.setdefault("drb", 0)
+        values.setdefault("opp_orb", 0)
+
+    home, away = box['homeTeam']['teamId'], box['awayTeam']['teamId']
+    for offense, defense in ((home, away), (away, home)):
+        off = sum(s.get('off_poss', 0) for (team, _, _), s in stats.items() if team == offense)
+        opponent_def = sum(s.get('def_poss', 0) for (team, _, _), s in stats.items() if team == defense)
+        if off != opponent_def:
+            raise ValueError(f'Possession mismatch for {game_id}: {off} offense vs {opponent_def} opponent defense')
 
     for team_name in ("homeTeam", "awayTeam"):
         team = box[team_name]
@@ -218,7 +240,7 @@ def ingest_game(game_id, season, season_type="Regular Season", refresh=False):
             db.execute(delete(model).where(model.game_id == game_id))
         db.merge(Game(id=game_id, season=season, season_type=season_type, date=box["gameEt"][:10],
                       home_team=box["homeTeam"]["teamId"], away_team=box["awayTeam"]["teamId"],
-                      home_score=box["homeTeam"]["score"], away_score=box["awayTeam"]["score"], updated=utcnow()))
+                      home_score=box["homeTeam"]["score"], away_score=box["awayTeam"]["score"], updated=utcnow(), source=DERIVED_SOURCE))
         db.flush()
         for team_name in ("homeTeam", "awayTeam"):
             team = box[team_name]
@@ -257,16 +279,18 @@ def sync_season(season=None, season_type="Regular Season", limit=None, workers=2
         inventory = discover_games(season, season_type) if game_ids is None else {g: "" for g in game_ids}
         cutoff = (datetime.now(ZoneInfo(TIMEZONE)).date() - timedelta(days=7)).isoformat()
         with SessionLocal() as db:
-            existing = set(db.scalars(select(Game.id).where(Game.season == season, Game.season_type == season_type)))
+            sources = dict(db.execute(select(Game.id, Game.source).where(Game.season == season, Game.season_type == season_type)).all())
+            existing = set(sources)
         ordered = sorted(inventory, key=lambda g: (inventory[g], g), reverse=recent)
-        pending = [g for g in ordered if force or g not in existing or (recent and inventory[g] >= cutoff)]
+        pending = [g for g in ordered if force or sources.get(g) != DERIVED_SOURCE or (recent and inventory[g] >= cutoff)]
         if limit is not None:
             pending = pending[:limit]
         imported, errors = 0, []
         with ThreadPoolExecutor(max_workers=workers) as pool:
             # Missing games may already have a rejected cached feed. Fetch it again
             # during refreshes so a later provider correction can actually be seen.
-            futures = {pool.submit(ingest_game, g, season, season_type, force or recent): g for g in pending}
+            futures = {pool.submit(ingest_game, g, season, season_type,
+                                   force or (recent and (g not in existing or inventory[g] >= cutoff))): g for g in pending}
             for future in as_completed(futures):
                 gid = futures[future]
                 try:

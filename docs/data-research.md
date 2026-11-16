@@ -121,3 +121,9 @@ Not yet validated: end-to-end raw-game parsing, lineup/shot joins, current-seaso
 5. **Observed ratings are descriptive.** They do not isolate causal player impact or adjust for teammates/opponents. Keep proprietary impact metrics and tracking-based shot quality outside this MVP.
 
 The proposed architecture, definitions, costs, risks, and delivery sequence are in [the build plan](../tasks/plan.md); implementation tasks are in [the checklist](../tasks/todo.md).
+
+## Season and team headshots — verified November 16, 2026
+
+Official NBA archives support `https://cdn.nba.com/headshots/nba/{team_id}/{season_start_year}/1040x760/{player_id}.png`. The [2025 Lakers archive for LeBron James](https://cdn.nba.com/headshots/nba/1610612747/2025/1040x760/2544.png) returns a 1040×760 Lakers portrait, visually checked against the current-team image. The app now requests and caches photos by selected season and team, including the originating team for player cards opened from comparisons or lineup tables. The generic latest-photo route remains available for older API clients; the UI uses the archive route.
+
+An initial check of 100 actual player/season/team combinations across the Lakers, Celtics and Knicks found 92 archived images. Missing archives show initials instead of silently using a different season or team. Availability is source-dependent, particularly for players on short-term contracts or multiple teams in a season.

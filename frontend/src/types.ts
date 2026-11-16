@@ -1,4 +1,5 @@
 export type View = "experiment" | "viewer" | "compare";
+export type ProfileHandler = (playerId: number, teamId: number) => void;
 export interface Scope {
   season: string;
   season_type: string;
@@ -41,7 +42,9 @@ export interface Unit {
   three_pct: number | null;
   tov_pct: number | null;
   orb_pct: number | null;
+  drb_pct: number | null;
   ft_rate: number | null;
+  pace: number | null;
   fga: number;
   fgm: number;
   three_m: number;
@@ -138,7 +141,8 @@ export interface LineupPage {
 export const metricLabels: Record<string, string> = {
   minutes: "Minutes",
   games: "Games",
-  off_poss: "Possessions",
+  off_poss: "Off. possessions",
+  def_poss: "Def. possessions",
   off_rating: "Off. rating",
   def_rating: "Def. rating",
   net_rating: "Net rating",
@@ -146,6 +150,27 @@ export const metricLabels: Record<string, string> = {
   fg_pct: "FG%",
   three_pct: "3P%",
   tov_pct: "TOV%",
-  orb_pct: "OREB%",
+  orb_pct: "ORB%",
+  drb_pct: "DRB%",
   ft_rate: "FTA per 100 FGA",
+  pace: "Pace",
 };
+
+export const defaultMetrics = [
+  "net_rating",
+  "efg",
+  "tov_pct",
+  "orb_pct",
+  "drb_pct",
+  "ft_rate",
+  "pace",
+  "off_poss",
+] as const;
+export const percentageMetrics = [
+  "efg",
+  "fg_pct",
+  "three_pct",
+  "tov_pct",
+  "orb_pct",
+  "drb_pct",
+];

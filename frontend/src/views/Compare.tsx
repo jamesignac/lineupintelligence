@@ -1,9 +1,23 @@
 import { useEffect, useRef } from "react";
 import { ArrowLeftRight, ArrowUpRight, Check } from "lucide-react";
 import { query, number, signed, useApi } from "../api";
-import type { Analysis, Player, Scope, Team, Unit } from "../types";
-import { metricLabels } from "../types";
-import { Empty, Loading, Notice, Percentile, ShotChart } from "../components";
+import type {
+  Analysis,
+  Player,
+  ProfileHandler,
+  Scope,
+  Team,
+  Unit,
+} from "../types";
+import { defaultMetrics, metricLabels, percentageMetrics } from "../types";
+import {
+  Empty,
+  Loading,
+  Notice,
+  Percentile,
+  PlayerAvatar,
+  ShotChart,
+} from "../components";
 
 function CompareUnit({
   label,
@@ -22,7 +36,7 @@ function CompareUnit({
   onTeam: (n: number) => void;
   selected: number[];
   onSelect: (ids: number[]) => void;
-  onProfile: (id: number) => void;
+  onProfile: ProfileHandler;
 }) {
   const roster = useApi<Player[]>(
     `/api/roster?${query(scope, { team_id: team })}`,
@@ -86,6 +100,13 @@ function CompareUnit({
               aria-pressed={selected.includes(p.id)}
             >
               {selected.includes(p.id) && <Check size={12} />}
+              <PlayerAvatar
+                id={p.id}
+                name={p.name}
+                season={scope.season}
+                teamId={team}
+                size="small"
+              />
               <span>{p.name}</span>
             </button>
           ))
@@ -106,7 +127,7 @@ function CompareUnit({
           <button
             className="text-button"
             key={id}
-            onClick={() => onProfile(id)}
+            onClick={() => onProfile(id, team)}
           >
             {roster.data?.find((p) => p.id === id)?.name}
             <ArrowUpRight size={12} />
@@ -140,7 +161,7 @@ export function Compare({
   setRightTeam: (n: number) => void;
   right: number[];
   setRight: (p: number[]) => void;
-  onProfile: (id: number) => void;
+  onProfile: ProfileHandler;
 }) {
   const a = useApi<Analysis>(
     left.length >= 2
@@ -155,16 +176,12 @@ export function Compare({
   const u = a.data?.unit,
     v = b.data?.unit;
   const rows = [
+    ...defaultMetrics,
     "minutes",
-    "off_poss",
+    "def_poss",
     "off_rating",
     "def_rating",
-    "net_rating",
-    "efg",
     "three_pct",
-    "tov_pct",
-    "orb_pct",
-    "ft_rate",
   ];
   return (
     <>
@@ -248,7 +265,12 @@ export function Compare({
                   const av = u[key as keyof Unit] as number | null,
                     bv = v[key as keyof Unit] as number | null;
                   const lower = ["def_rating", "tov_pct"].includes(key),
-                    isRate = !["minutes", "off_poss"].includes(key);
+                    isRate = ![
+                      "minutes",
+                      "off_poss",
+                      "def_poss",
+                      "pace",
+                    ].includes(key);
                   return (
                     <tr key={key}>
                       <th>{metricLabels[key]}</th>
@@ -274,14 +296,11 @@ export function Compare({
                               ? signed(val as number | null)
                               : number(
                                   val as number | null,
-                                  key === "off_poss" ? 0 : 1,
+                                  ["off_poss", "def_poss"].includes(key)
+                                    ? 0
+                                    : 1,
                                 )}
-                            {[
-                              "efg",
-                              "three_pct",
-                              "tov_pct",
-                              "orb_pct",
-                            ].includes(key)
+                            {percentageMetrics.includes(key) && val !== null
                               ? "%"
                               : ""}
                           </strong>

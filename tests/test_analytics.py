@@ -25,3 +25,26 @@ def test_subsets_do_not_double_count_a_five_player_unit():
     rows = [dict(players=[1, 2, 3, 4, 5], team_id=1, period=1, stats={"seconds": 60, "points": 4})]
     assert len(combine_units(rows, 2)) == 10
     assert combine_units(rows, 5)[0]["minutes"] == 1
+
+
+def test_defensive_rebounding_and_pace_use_their_own_denominators():
+    metrics = calculate_metrics({"seconds": 720, "off_poss": 24, "def_poss": 26,
+                                 "orb": 2, "opp_drb": 8, "drb": 9, "opp_orb": 3})
+    assert metrics["orb_pct"] == 20
+    assert metrics["drb_pct"] == 75
+    assert metrics["pace"] == 100
+    assert metrics["off_poss"] == 24
+    assert metrics["def_poss"] == 26
+
+
+def test_new_metrics_do_not_invent_values_for_missing_data_or_zero_time():
+    assert calculate_metrics({"seconds": 0, "off_poss": 10})["pace"] is None
+    assert calculate_metrics({"orb": 5, "opp_drb": 10})["drb_pct"] is None
+    assert calculate_metrics({"drb": 0, "opp_orb": 0})["drb_pct"] is None
+
+
+def test_partially_rebuilt_units_do_not_publish_a_partial_rebound_rate():
+    rows = [dict(players=[1, 2, 3, 4, 5], team_id=1, stats={"drb": 9, "opp_orb": 3}),
+            dict(players=[1, 2, 3, 4, 6], team_id=1, stats={"orb": 2})]
+    pair = next(u for u in combine_units(rows, 2) if u['player_ids'] == [1, 2])
+    assert pair['drb_pct'] is None

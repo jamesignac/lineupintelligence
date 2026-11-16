@@ -1,5 +1,7 @@
 import os
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 
@@ -14,4 +16,13 @@ TIMEZONE = os.getenv("APP_TIMEZONE", "America/New_York")
 REFRESH_HOUR = int(os.getenv("REFRESH_HOUR", "7"))
 SCHEDULER_ENABLED = os.getenv("SCHEDULER_ENABLED", "true").lower() == "true"
 REFRESH_MODE = os.getenv("REFRESH_MODE", "api" if SCHEDULER_ENABLED else "manual")
-HISTORY_START_SEASON = os.getenv("HISTORY_START_SEASON", "2024-25")
+
+
+def default_history_start(today=None):
+    today = today or datetime.now(ZoneInfo(TIMEZONE)).date()
+    current_year = today.year if today.month >= 10 else today.year - 1
+    year = current_year - 5
+    return f"{year}-{str(year + 1)[-2:]}"
+
+
+HISTORY_START_SEASON = os.getenv("HISTORY_START_SEASON", default_history_start())

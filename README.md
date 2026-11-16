@@ -35,9 +35,9 @@ python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 
 ## Features
 
-- **Experimenter:** select a season, season type, team and 2-5 teammates. Explore shared minutes, possessions, offensive/defensive/net ratings, percentiles, shooting splits and a lineup shot chart. Filter by quarter, overtime and dates.
+- **Experimenter:** select a season, season type, team and 2-5 teammates. The default factors are net rating, eFG%, TOV%, rebounding (ORB% and DRB%), free throw rate, and pace with possession volume. Offensive/defensive ratings remain available in the expandable section. Explore percentiles, shooting splits and lineup shots; filter by quarter, overtime and dates.
 - **Lineup viewer:** browse observed 2-, 3-, 4- and 5-player units across the NBA. Search players; filter teams, minutes, possessions and metric values; sort, paginate, export the current page as CSV and open a unit in the experimenter.
-- **Player cards:** open any roster/selected/table player for a profile, averages and individual shot chart.
+- **Player photos and cards:** High-resolution 1040×760 NBA headshots use the selected season and team across rosters, selections, tables, comparisons and profiles. Profile photos use a larger frame and open the original image when clicked. Open a player for averages and an individual shot chart. Archive images are cached separately by resolution, season and team. Missing archives show initials, with no current-team photo substituted into a historical view.
 - **Comparer:** independently select teams and 2-5 teammates per side; compare performance, sample sizes, percentiles and shots.
 - **Shareable URLs:** scope, analysis/comparison selections and viewer filters survive a reload. Mobile includes a collapsible roster and horizontally scrollable tables.
 
@@ -45,17 +45,23 @@ NBA only for this release. Two to four selected players aggregate actual five-pl
 
 ## Data available locally
 
-Snapshot on November 14, 2026, after the data completeness repair:
+Snapshot on November 15, 2026, after backfilling the five completed seasons plus the current season:
 
 | Season | Type | Validated | Discovered |
 | --- | --- | ---: | ---: |
-| 2024-25 | Regular season | 1,227 | 1,230 |
+| 2021-22 | Regular Season | 1,227 | 1,230 |
+| 2021-22 | Playoffs | 87 | 87 |
+| 2022-23 | Regular Season | 1,229 | 1,230 |
+| 2022-23 | Playoffs | 84 | 84 |
+| 2023-24 | Regular Season | 1,227 | 1,230 |
+| 2023-24 | Playoffs | 82 | 82 |
+| 2024-25 | Regular Season | 1,228 | 1,230 |
 | 2024-25 | Playoffs | 84 | 84 |
-| 2025-26 | Regular season | 1,227 | 1,230 |
+| 2025-26 | Regular Season | 1,227 | 1,230 |
 | 2025-26 | Playoffs | 85 | 85 |
-| 2026-27 | Regular season | 177 | 182 |
+| 2026-27 | Regular Season | 191 | 196 |
 
-**2,800 games and 497,629 shots are available. All retained shots have locations. Eleven games remain held out** because their feeds do not pass validation. Coverage notices and per-season game/shot counts are available through Data & methodology. See [held-out games](docs/coverage.md). Counts change after updates.
+**6,751 games and 1,194,756 shots are available. All retained shots have locations. Seventeen games remain held out** because their feeds do not pass validation. All five completed playoff runs are present. Coverage notices and per-season game/shot counts are available through Data & methodology. See [held-out games](docs/coverage.md). Counts change after updates.
 
 Season archives, SQLite, build output and dependencies are ignored by Git and present locally. A fresh checkout needs an import. Only a small compressed real-game regression fixture is tracked.
 
@@ -75,13 +81,15 @@ Season archives, SQLite, build output and dependencies are ignored by Git and pr
 .\.venv\Scripts\python.exe -m backend.pipeline --season 2024-25 --games 0022400001
 ```
 
-`--history` fills every configured season, for example `python -m backend.pipeline --history --history-start 2024-25`. `--repair-locations` restores missing stored coordinates from cached league fields. Rejected cached games are re-fetched on `--recent` refreshes. Flags include `--limit N`, `--workers 1` through `4`, and `--force` to re-fetch/rebuild selected games. Imports are resumable and transactional per game; a failed revision preserves the last valid records. `import_runs` records diagnostics and `inventory` records expected games. `data/pbpstats/` holds raw JSON, checksums and fetch timestamps. The compatibility adapter preserves raw files while normalizing omitted system actors and applying the feed's explicit event ordering. Missing legacy shot positions can be converted from the same feed's full-court percentages; the conversion is tested against all 175 located attempts in the real-game fixture. Opening-period snapshots are adjusted by recorded boundary substitutions before publication.
+`--history` fills five completed seasons plus the current season by default (2021-22 through 2026-27 in November 2026). The default start advances each October; `HISTORY_START_SEASON` or `--history-start 2021-22` pins an explicit start. Both regular season and playoffs are included. Existing games with older derived facts are rebuilt from archived events to add DRB% counters and correct administrative end-game possession attribution, without downloading those old feeds again.
+
+`--repair-locations` restores missing stored coordinates from cached league fields. Rejected cached games are re-fetched on `--recent` refreshes. Flags include `--limit N`, `--workers 1` through `4`, and `--force` to re-fetch/rebuild selected games. Imports are resumable and transactional per game; a failed revision preserves the last valid records. `import_runs` records diagnostics and `inventory` records expected games. `data/pbpstats/` holds raw JSON, checksums and fetch timestamps. The compatibility adapter preserves raw files while normalizing omitted system actors and applying the feed's explicit event ordering. Missing legacy shot positions can be converted from the same feed's full-court percentages; the conversion is tested against all 175 located attempts in the real-game fixture. Opening-period snapshots are adjusted by recorded boundary substitutions before publication.
 
 ## Daily updates
 
-**Registered in this workspace:** Windows task `LineupIntelligence daily NBA refresh`, at **7:00 AM Eastern**. It runs `scripts/update.ps1` for every season from `HISTORY_START_SEASON` (default 2024-25) through the current season, including regular season and playoffs, while the app is closed. Windows and the task's user session must be available; a missed start runs when available. The local `.env` disables the duplicate API scheduler and identifies `REFRESH_MODE=windows-task`.
+**Registered in this workspace:** Windows task `LineupIntelligence daily NBA refresh`, at **7:00 AM Eastern**. It runs `scripts/update.ps1` for every season from `HISTORY_START_SEASON` (default: five completed seasons before the current season) through the current season, including regular season and playoffs, while the app is closed. Windows and the task's user session must be available; a missed start runs when available. The local `.env` disables the duplicate API scheduler and identifies `REFRESH_MODE=windows-task`.
 
-The exact runner was exercised against historical data, including logging and playoff import. The first timed execution has not occurred yet. Partial imports exit with code 1 so source exceptions remain visible to operators.
+The exact runner was exercised against historical data, including logging and playoff import. Task registration and a recorded execution were checked; the available runner log completed with partial coverage. Partial imports exit with code 1 so source exceptions remain visible to operators.
 
 Register on another Windows installation with:
 
@@ -105,26 +113,32 @@ DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/postgres?sslmode=requi
 
 Use the direct connection or session pooler from Supabase's Connect dialog. Credentials never reach React. Schema creation runs on startup/import. Re-import to populate the new database: this switches databases rather than migrating SQLite automatically. No Supabase project was created or live PostgreSQL connection tested here; verify free-tier capacity before a full historical load.
 
+## Player photo archives
+
+Photo archives use the official NBA path `https://cdn.nba.com/headshots/nba/{team_id}/{season_start_year}/1040x760/{player_id}.png`; for example, [LeBron's 2025-26 Lakers headshot](https://cdn.nba.com/headshots/nba/1610612747/2025/1040x760/2544.png). The app verifies imported membership for the requested player, season and team before fetching a photo. Coverage depends on the NBA archive and can be incomplete for traded or short-term players.
+
 ## Metric definitions
 
 - Ratings are points per 100 corresponding offensive/defensive possessions; net is their difference. Counters are summed before rates are calculated.
 - `eFG% = 100 * (FGM + 0.5 * 3PM) / FGA`.
 - `TOV% = 100 * turnovers / offensive possessions`.
-- `OREB% = 100 * offensive rebounds / (offensive rebounds + opponent defensive rebounds)`, using real rebounds identified by pbpstats.
+- `ORB% = 100 * offensive rebounds / (offensive rebounds + opponent defensive rebounds)`.
+- `DRB% = 100 * defensive rebounds / (defensive rebounds + opponent offensive rebounds)`. Both rebound rates use real rebounds identified by pbpstats, including qualifying team rebounds and excluding dead-ball bookkeeping. A partly rebuilt archive leaves DRB% unavailable until its full sample has the counters.
 - `FTA per 100 FGA = 100 * FTA / FGA`.
+- `Pace = 48 * (offensive possessions + defensive possessions) / (2 * shared minutes)`, calculated from unrounded shared seconds. Possession volume shows actual offensive and defensive counts. Pace is consistent with the [NBA's per-48-minute definition](https://www.nba.com/stats/help/glossary); pace and volume describe style/sample size and have no favorable percentile.
 - Percentiles compare the same season, season type, dates, period and unit size. Both offensive and defensive samples must meet the visible threshold. Ties use midranks; lower defensive/turnover rates rank better. Viewer performance/search filters do not change the reference pool. The viewer defaults to all observed units, including small samples; its default percentile qualification remains 20 possessions.
 - Lineup charts include every teammate's field-goal attempt with the selected players on court. Player charts include only that player's attempts. Missing coordinates remain in totals and are disclosed. The default shows individual attempts. The visible-attempt count is explicit; switch to full court to include long-range shots. Density-circle size encodes volume when selected; the color threshold appears in the legend.
 - Played seconds and possession counts use deduplicated pbpstats base statistics and its substitution attribution. Event-time shooting and possession allocation are distinct; counts can differ from NBA website conventions.
 - Player-card boxscore averages honor season/type/dates; individual shot charts also honor period filters. The card states the difference.
 
-The importer requires valid five-player contexts and reconciles scores, field-goal counts and clock totals (2-second game-clock tolerance, 3-second individual-player tolerance for source rounding). It holds out unresolved games rather than guessing players. Review source publication/storage permissions before a public or commercial launch; open-source client licenses do not grant all data rights.
+The importer requires valid five-player contexts and reconciles scores, field-goal counts, opponent possession counts and clock totals (2-second game-clock tolerance, 3-second individual-player tolerance for source rounding). Parsing stops at the final basketball `Period End` event, excluding administrative `Game End` records and postgame milestone memos; otherwise the live parser can count an extra defensive possession for both teams. Raw archives remain unchanged. Unresolved games are held out rather than assigning guessed players. Review source publication/storage permissions before a public or commercial launch; open-source client licenses do not grant all data rights.
 
 ## Development and checks
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests -q
 npm.cmd run build --prefix frontend
-# Built app running on port 8000, with imported 2024-25 data:
+# Built app running on port 8000, with the full five-season backfill:
 npm.cmd run test:e2e --prefix frontend
 ```
 

@@ -14,8 +14,15 @@ import {
   X,
 } from "lucide-react";
 import { initials, number, signed, useApi, query } from "./api";
-import { metricLabels } from "./types";
-import type { Player, PlayerDetail, Scope, Shooting, Unit } from "./types";
+import { defaultMetrics, metricLabels, percentageMetrics } from "./types";
+import type {
+  Player,
+  PlayerDetail,
+  ProfileHandler,
+  Scope,
+  Shooting,
+  Unit,
+} from "./types";
 
 export function Notice({
   error,
@@ -77,8 +84,62 @@ export function Percentile({ value }: { value: number | null | undefined }) {
   );
 }
 
+export function PlayerAvatar({
+  id,
+  name,
+  season,
+  teamId,
+  size = "roster",
+}: {
+  id: number;
+  name: string;
+  season: string;
+  teamId: number;
+  size?: "roster" | "small" | "profile";
+}) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [id, season, teamId]);
+  const source = `/api/players/${id}/photo/${season}/${teamId}?v=archive-1`;
+  const avatar = (
+    <span
+      className={`player-avatar avatar-${size}`}
+      aria-hidden="true"
+      title={failed ? `No archived photo for ${name} in ${season}` : undefined}
+    >
+      {failed ? (
+        initials(name)
+      ) : (
+        <img
+          src={source}
+          alt=""
+          loading={size === "profile" ? "eager" : "lazy"}
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </span>
+  );
+  return size === "profile" && !failed ? (
+    <a
+      className="profile-photo"
+      href={source}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={`View full-size photo of ${name}`}
+      title="Open full-size photo"
+    >
+      {avatar}
+    </a>
+  ) : (
+    avatar
+  );
+}
+
 export function PlayerPicker({
   roster,
+  season,
+  teamId,
   selected,
   onChange,
   onProfile,
@@ -86,9 +147,11 @@ export function PlayerPicker({
   error,
 }: {
   roster: Player[];
+  season: string;
+  teamId: number;
   selected: number[];
   onChange: (ids: number[]) => void;
-  onProfile: (id: number) => void;
+  onProfile: ProfileHandler;
   loading: boolean;
   error: string | null;
 }) {
@@ -160,7 +223,12 @@ export function PlayerPicker({
                   <span className="check-box">
                     {selected.includes(p.id) && <Check size={12} />}
                   </span>
-                  <span className="player-avatar">{initials(p.name)}</span>
+                  <PlayerAvatar
+                    id={p.id}
+                    name={p.name}
+                    season={season}
+                    teamId={teamId}
+                  />
                   <span className="roster-name">
                     {p.name}
                     <small>
@@ -173,7 +241,7 @@ export function PlayerPicker({
                   className="icon-button profile-link"
                   title={`Open ${p.name}'s player card`}
                   aria-label={`Open player card for ${p.name}`}
-                  onClick={() => onProfile(p.id)}
+                  onClick={() => onProfile(p.id, teamId)}
                 >
                   <ArrowUpRight size={15} />
                 </button>
@@ -200,34 +268,67 @@ export function PlayerPicker({
 }
 
 export function Metrics({ unit }: { unit: Unit }) {
-  const items: [string, number | null, boolean][] = [
-    ["net_rating", unit.net_rating, true],
-    ["off_rating", unit.off_rating, false],
-    ["def_rating", unit.def_rating, false],
-    ["efg", unit.efg, false],
-  ];
+  const context = {
+    net_rating: "Points per 100 possessions",
+    efg: "Shooting efficiency",
+    tov_pct: "Turnovers per possession",
+    ft_rate: "FTA per 100 FGA",
+  };
+  const factor = (key: "net_rating" | "efg" | "tov_pct" | "ft_rate") => (
+    <div className="metric" key={key}>
+      <div className="metric-label">
+        {key === "ft_rate" ? "Free throw rate" : metricLabels[key]}
+        <Percentile value={unit.percentiles[key]} />
+      </div>
+      <strong
+        className={
+          key === "net_rating"
+            ? (unit.net_rating ?? 0) >= 0
+              ? "positive"
+              : "negative"
+            : ""
+        }
+      >
+        {key === "net_rating" ? signed(unit[key]) : number(unit[key])}
+        {percentageMetrics.includes(key) && unit[key] !== null && (
+          <span>%</span>
+        )}
+      </strong>
+      <span className="metric-context">{context[key]}</span>
+    </div>
+  );
   return (
-    <div className="metrics-strip">
-      {items.map(([key, value, isSigned]) => (
-        <div key={key} className="metric">
-          <div className="metric-label">
-            {metricLabels[key]}
-            <Percentile value={unit.percentiles[key]} />
-          </div>
-          <strong
-            className={
-              isSigned && value != null
-                ? value >= 0
-                  ? "positive"
-                  : "negative"
-                : ""
-            }
-          >
-            {isSigned ? signed(value) : number(value)}
-            {key === "efg" && value !== null && <span>%</span>}
-          </strong>
+    <div className="metrics-strip six-factors" aria-label="Six lineup factors">
+      {factor("net_rating")}
+      {factor("efg")}
+      {factor("tov_pct")}
+      <div className="metric metric-rebounds">
+        <div className="metric-label">Rebounding</div>
+        <div className="rebound-values">
+          {(["orb_pct", "drb_pct"] as const).map((key) => (
+            <div key={key}>
+              <strong>
+                {number(unit[key])}
+                {unit[key] !== null && <span>%</span>}
+              </strong>
+              <span className="metric-context">
+                {metricLabels[key]} <Percentile value={unit.percentiles[key]} />
+              </span>
+            </div>
+          ))}
         </div>
-      ))}
+      </div>
+      {factor("ft_rate")}
+      <div className="metric metric-pace">
+        <div className="metric-label">Pace & possession volume</div>
+        <strong>
+          {number(unit.pace)} <span>pace</span>
+        </strong>
+        <span className="metric-context">
+          Per 48 minutes · {number(unit.off_poss, 0)} off. /{" "}
+          {number(unit.def_poss, 0)} def. poss.
+        </span>
+      </div>
     </div>
   );
 }
@@ -517,6 +618,7 @@ export function ShootingSplits({
 
 export function LineupTable({
   units,
+  season,
   onChoose,
   onProfile,
   sort = "minutes",
@@ -524,20 +626,14 @@ export function LineupTable({
   onSort,
 }: {
   units: Unit[];
+  season: string;
   onChoose: (u: Unit) => void;
-  onProfile: (id: number) => void;
+  onProfile: ProfileHandler;
   sort?: string;
   direction?: string;
   onSort?: (key: string) => void;
 }) {
-  const columns = [
-    "minutes",
-    "off_poss",
-    "off_rating",
-    "def_rating",
-    "net_rating",
-    "efg",
-  ];
+  const columns = ["minutes", ...defaultMetrics];
   return (
     <div className="table-scroll">
       <table className="lineup-table">
@@ -578,8 +674,15 @@ export function LineupTable({
                   </button>
                   <div className="lineup-names">
                     {u.players.map((p, i) => (
-                      <span key={p.id}>
-                        <button onClick={() => onProfile(p.id)}>
+                      <span className="table-player" key={p.id}>
+                        <PlayerAvatar
+                          id={p.id}
+                          name={p.name}
+                          season={season}
+                          teamId={u.team_id}
+                          size="small"
+                        />
+                        <button onClick={() => onProfile(p.id, u.team_id)}>
                           {p.name}
                         </button>
                         {i < u.players.length - 1 && (
@@ -613,7 +716,10 @@ export function LineupTable({
                         u[key as keyof Unit] as number | null,
                         key === "off_poss" ? 0 : 1,
                       )}
-                  {key === "efg" ? "%" : ""}
+                  {percentageMetrics.includes(key) &&
+                  u[key as keyof Unit] !== null
+                    ? "%"
+                    : ""}
                 </td>
               ))}
             </tr>
@@ -680,6 +786,11 @@ export function ExportButton({ units }: { units: Unit[] }) {
         "Def rating",
         "Net rating",
         "eFG%",
+        "TOV%",
+        "ORB%",
+        "DRB%",
+        "FTA per 100 FGA",
+        "Pace",
       ],
       ...units.map((u) => [
         u.team.abbreviation,
@@ -691,6 +802,11 @@ export function ExportButton({ units }: { units: Unit[] }) {
         u.def_rating,
         u.net_rating,
         u.efg,
+        u.tov_pct,
+        u.orb_pct,
+        u.drb_pct,
+        u.ft_rate,
+        u.pace,
       ]),
     ];
     const csv = rows
@@ -722,10 +838,12 @@ export function ExportButton({ units }: { units: Unit[] }) {
 export function PlayerCard({
   id,
   scope,
+  teamId,
   onClose,
 }: {
   id: number;
   scope: Scope;
+  teamId: number;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -761,9 +879,13 @@ export function PlayerCard({
           data.data && (
             <>
               <div className="profile-header">
-                <span className="profile-monogram">
-                  {initials(data.data.name)}
-                </span>
+                <PlayerAvatar
+                  id={data.data.id}
+                  name={data.data.name}
+                  season={scope.season}
+                  teamId={teamId}
+                  size="profile"
+                />
                 <div>
                   <h2>{data.data.name}</h2>
                   <p>

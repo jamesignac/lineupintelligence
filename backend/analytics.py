@@ -2,7 +2,7 @@ from collections import defaultdict
 from itertools import combinations
 from bisect import bisect_left, bisect_right
 
-METRICS = ("off_rating", "def_rating", "net_rating", "efg", "three_pct", "tov_pct", "orb_pct", "ft_rate")
+METRICS = ("off_rating", "def_rating", "net_rating", "efg", "three_pct", "tov_pct", "orb_pct", "drb_pct", "ft_rate")
 LOWER_BETTER = {"def_rating", "tov_pct"}
 
 
@@ -24,7 +24,9 @@ def calculate_metrics(s):
         "three_pct": ratio(s.get("three_m", 0), s.get("three_a", 0), 100),
         "tov_pct": ratio(s.get("tov", 0), s.get("off_poss", 0), 100),
         "orb_pct": ratio(s.get("orb", 0), s.get("orb", 0) + s.get("opp_drb", 0), 100),
+        "drb_pct": ratio(s.get("drb", 0), s.get("drb", 0) + s.get("opp_orb", 0), 100) if "drb" in s and "opp_orb" in s else None,
         "ft_rate": ratio(s.get("fta", 0), s.get("fga", 0), 100),
+        "pace": ratio(s.get("off_poss", 0) + s.get("def_poss", 0), 2 * s.get("seconds", 0), 2880),
         "fga": s.get("fga", 0), "fgm": s.get("fgm", 0), "three_m": s.get("three_m", 0),
         "three_a": s.get("three_a", 0), "raw": dict(s),
     }
@@ -33,13 +35,20 @@ def calculate_metrics(s):
 def combine_units(records, size):
     totals = defaultdict(lambda: defaultdict(float))
     games = defaultdict(set)
+    incomplete_rebounds = set()
     for row in records:
         for players in combinations(sorted(row["players"]), size):
             key = (row["team_id"], players)
+            if "drb" not in row["stats"] or "opp_orb" not in row["stats"]:
+                incomplete_rebounds.add(key)
             for stat, value in row["stats"].items():
                 totals[key][stat] += value
             if row.get("game_id"):
                 games[key].add(row["game_id"])
+    # During an archive rebuild, never mix a partial rebound sample with full-scope metrics.
+    for key in incomplete_rebounds:
+        totals[key].pop("drb", None)
+        totals[key].pop("opp_orb", None)
     return [{"key": f"{team}:" + "-".join(map(str, players)), "team_id": team,
              "player_ids": list(players), "games": len(games[(team, players)]), **calculate_metrics(stats)}
             for (team, players), stats in totals.items()]

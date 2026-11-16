@@ -2359,7 +2359,175 @@ dd {
   white-space: nowrap;
   font-size: 11px;
 }
+
+/* Photos share one treatment in every lineup surface. */
+.player-avatar {
+  overflow: hidden;
+  width: 40px;
+  height: 36px;
+}
+.player-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.player-avatar.avatar-small {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  font-size: 9px;
+}
+.player-avatar.avatar-profile {
+  width: 208px;
+  height: 152px;
+  border-radius: 8px;
+  font-size: 26px;
+}
+.avatar-profile img {
+  object-fit: contain;
+  object-position: center bottom;
+}
+.profile-photo {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 8px;
+  cursor: zoom-in;
+}
+.profile-photo:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 4px;
+}
+.profile-header > div {
+  min-width: 0;
+  max-width: 100%;
+}
+.selected-chip button:first-child,
+.table-player {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.table-player {
+  margin: 2px 0;
+}
+.compare-pick .player-avatar {
+  flex-shrink: 0;
+}
+.six-factors {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 24px;
+}
+.six-factors .metric {
+  padding: 0 16px;
+  min-width: 0;
+}
+.six-factors .metric:nth-child(3n + 1) {
+  border-left: 0;
+  padding-left: 0;
+}
+.six-factors .metric-label {
+  white-space: normal;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.metric-context {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 7px;
+  line-height: 1.5;
+}
+.rebound-values {
+  display: flex;
+  gap: 16px;
+  margin-top: 8px;
+}
+.rebound-values strong {
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+.rebound-values strong > span,
+.metric-pace > strong > span {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.rebound-values .metric-context {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.additional-metrics {
+  margin: 16px 24px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.additional-metrics summary {
+  cursor: pointer;
+  width: fit-content;
+  padding: 4px 0;
+  color: var(--green);
+}
+.additional-metrics dl {
+  display: flex;
+  gap: 32px;
+  margin-top: 10px;
+}
+.additional-metrics dd {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1100px) {
+  .six-factors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .six-factors .metric:nth-child(n) {
+    border-left: 1px solid var(--line);
+    padding: 0 12px;
+  }
+  .six-factors .metric:nth-child(2n + 1) {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
 @media (max-width: 640px) {
+  .six-factors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .six-factors .metric-label .rank {
+    margin-top: 0;
+  }
+  .rebound-values {
+    gap: 10px;
+  }
+  .rebound-values strong {
+    font-size: 23px;
+  }
+  .additional-metrics {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+  .additional-metrics summary {
+    min-height: 44px;
+    align-content: center;
+  }
+  .profile-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .player-avatar.avatar-profile {
+    width: 156px;
+    height: 114px;
+  }
+  .profile-header h2 {
+    overflow-wrap: anywhere;
+  }
   .chart-range .button {
     min-height: 44px;
     font-size: 11px;

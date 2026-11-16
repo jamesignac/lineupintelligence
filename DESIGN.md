@@ -84,6 +84,10 @@ components:
 
 An operating surface for close reading of basketball statistics. Warm paper, precise alignment, compact controls and restrained forest-green selections let the court and measured results carry the visual interest. The interface uses flat surfaces rather than decorative effects.
 
+The analysis summary leads with six factor groups: net rating, eFG%, TOV%, rebounding (ORB% and DRB%), free throw rate, and pace with possession volume. Use three columns on a wide workspace and two on narrow/mobile layouts. Group both rebound rates under one label; keep pace and volume descriptive without favorable percentile badges. Secondary offensive/defensive ratings stay in a native expandable section.
+
+Player photos use official 1040×760 NBA archives for the selected season and team, cached by the backend. Missing archives show initials with an explanatory tooltip; never substitute a current-team photo in a historical view. Use the existing quiet rectangular avatar surface: 40×36px in rosters, 24×24px beside names, 208×152px on profiles (156×114px on mobile). Mobile profile headers stack the photo above the name. Profile photos open the matching archived image in a new tab. Preserve the image proportions on profiles and keep names visible beside every photo.
+
 **Key Characteristics:**
 
 - Clear numerical alignment and visible analytical scope.

@@ -34,6 +34,23 @@ def test_viewer_filters_and_server_sort(client):
     assert client.get("/api/lineups",params={"sort":"garbage"}).status_code == 422
 
 
+def test_viewer_can_sort_and_filter_defensive_rebounding_and_pace(client):
+    from sqlalchemy import select
+    from backend.db import SessionLocal, UnitPeriod
+    with SessionLocal.begin() as db:
+        for row in db.scalars(select(UnitPeriod)):
+            row.stats = {**row.stats, 'drb': 9 if row.period == 1 else 6, 'opp_orb': 3}
+    response = client.get('/api/lineups', params={'season': '2024-25', 'sort': 'drb_pct', 'metric': 'drb_pct', 'floor': 70, 'rank_min_poss': 1})
+    assert response.status_code == 200
+    units = response.json()['items']
+    assert len(units) == 1
+    assert units[0]['drb_pct'] == 75
+    assert units[0]['pace'] == 240
+    assert units[0]['percentiles']['drb_pct'] is not None
+    assert 'pace' not in units[0]['percentiles']
+    assert client.get('/api/lineups', params={'season': '2024-25', 'sort': 'pace'}).status_code == 200
+
+
 def test_viewer_shows_low_sample_units_by_default_without_granting_percentiles(client):
     response=client.get('/api/lineups',params={'season':'2024-25','size':5}).json()
     assert response['total']==response['observed_total']==2
@@ -82,3 +99,16 @@ def test_quarantined_games_disappear_from_cached_lineup_results(client):
     assert client.get('/api/lineups',params={'season':'2024-25'}).json()['total']==2
     quarantine_game('0022400001','Confirmed source inconsistency')
     assert client.get('/api/lineups',params={'season':'2024-25'}).json()['total']==0
+
+
+def test_app_html_is_not_cached_across_frontend_builds(client, monkeypatch, tmp_path):
+    from backend import main
+    monkeypatch.setattr(main, 'DIST', tmp_path)
+    index = tmp_path/'index.html'
+    index.write_text('<html>previous build</html>', encoding='utf-8')
+    first = client.get('/')
+    assert first.headers['cache-control'] == 'no-store'
+    index.write_text('<html>photo-enabled build</html>', encoding='utf-8')
+    current = client.get('/')
+    assert current.headers['cache-control'] == 'no-store'
+    assert current.text == '<html>photo-enabled build</html>'

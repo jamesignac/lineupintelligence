@@ -1,7 +1,14 @@
 import { useEffect, useRef } from "react";
 import { Layers3, X } from "lucide-react";
 import { query, number, useApi } from "../api";
-import type { Analysis, Player, Scope, Team, Unit } from "../types";
+import type {
+  Analysis,
+  Player,
+  ProfileHandler,
+  Scope,
+  Team,
+  Unit,
+} from "../types";
 import {
   Empty,
   LineupTable,
@@ -9,6 +16,8 @@ import {
   Metrics,
   Notice,
   PlayerPicker,
+  PlayerAvatar,
+  Percentile,
   ShotChart,
   ShootingSplits,
 } from "../components";
@@ -31,7 +40,7 @@ export function Experiment({
   onTeam: (t: number) => void;
   selected: number[];
   onSelect: (p: number[]) => void;
-  onProfile: (id: number) => void;
+  onProfile: ProfileHandler;
   minimum: number;
   onMinimum: (n: number) => void;
   onChoose: (u: Unit) => void;
@@ -98,6 +107,8 @@ export function Experiment({
       <div className="experiment-layout">
         <PlayerPicker
           roster={roster.data || []}
+          season={scope.season}
+          teamId={teamId}
           selected={selected}
           onChange={onSelect}
           onProfile={onProfile}
@@ -115,7 +126,16 @@ export function Experiment({
                 <div className="selected-players">
                   {names.map((p) => (
                     <span className="selected-chip" key={p.id}>
-                      <button onClick={() => onProfile(p.id)}>{p.name}</button>
+                      <button onClick={() => onProfile(p.id, teamId)}>
+                        <PlayerAvatar
+                          id={p.id}
+                          name={p.name}
+                          season={scope.season}
+                          teamId={teamId}
+                          size="small"
+                        />
+                        {p.name}
+                      </button>
                       <button
                         aria-label={`Remove ${p.name}`}
                         onClick={() =>
@@ -152,6 +172,25 @@ export function Experiment({
             ) : unit && analysis.data ? (
               <>
                 <Metrics unit={unit} />
+                <details className="additional-metrics">
+                  <summary>Offensive & defensive ratings</summary>
+                  <dl>
+                    <div>
+                      <dt>Off. rating</dt>
+                      <dd>
+                        {number(unit.off_rating)}{" "}
+                        <Percentile value={unit.percentiles.off_rating} />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Def. rating</dt>
+                      <dd>
+                        {number(unit.def_rating)}{" "}
+                        <Percentile value={unit.percentiles.def_rating} />
+                      </dd>
+                    </div>
+                  </dl>
+                </details>
                 <div className="sample-note">
                   <span
                     className={
@@ -199,6 +238,7 @@ export function Experiment({
                 <Layers3 size={18} />
               </div>
               <LineupTable
+                season={scope.season}
                 units={analysis.data.related.slice(0, 4)}
                 onChoose={onChoose}
                 onProfile={onProfile}
