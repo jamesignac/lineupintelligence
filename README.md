@@ -35,13 +35,13 @@ python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 
 ## Features
 
-- **Experimenter:** select a season, season type, team and 2-5 teammates. The default factors are net rating, eFG%, TOV%, rebounding (ORB% and DRB%), free throw rate, and pace with possession volume. Offensive/defensive ratings remain available in the expandable section. Explore percentiles, shooting splits and lineup shots; filter by quarter, overtime and dates.
-- **Lineup viewer:** browse observed 2-, 3-, 4- and 5-player units across the NBA. Search players; filter teams, minutes, possessions and metric values; sort, paginate, export the current page as CSV and open a unit in the experimenter.
+- **Experimenter:** select a season, season type, team and 1–5 players. The default factors are net rating, eFG%, TOV%, rebounding (ORB% and DRB%), free throw rate, and pace with possession volume. Offensive/defensive ratings remain available in the expandable section. Explore percentiles, shooting splits and lineup shots; filter by quarter, overtime and dates.
+- **Lineup viewer:** browse observed 1–5-player units across the NBA. Search players; filter teams, minutes, possessions and metric values; sort, paginate, export the current page as CSV and open a unit in the experimenter.
 - **Player photos and cards:** High-resolution 1040×760 NBA headshots use the selected season and team across rosters, selections, tables, comparisons and profiles. Profile photos use a larger frame and open the original image when clicked. Open a player for averages and an individual shot chart. Archive images are cached separately by resolution, season and team. Missing archives show initials, with no current-team photo substituted into a historical view.
-- **Comparer:** independently select teams and 2-5 teammates per side; compare performance, sample sizes, percentiles and shots.
+- **Comparer:** independently select teams and 1–5 players per side; compare performance, sample sizes, percentiles and shots.
 - **Shareable URLs:** scope, analysis/comparison selections and viewer filters survive a reload. Mobile includes a collapsible roster and horizontally scrollable tables.
 
-NBA only for this release. Two to four selected players aggregate actual five-player units containing them. Five players match an exact unit. Unplayed combinations have no observed result; this app does not predict hypothetical lineups.
+NBA only for this release. One to four selected players aggregate the team’s actual five-player units containing all selected players. Five players match an exact unit. Unplayed combinations have no observed result; this app does not predict hypothetical lineups.
 
 ## Data available locally
 

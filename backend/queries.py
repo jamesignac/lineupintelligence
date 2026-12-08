@@ -27,33 +27,40 @@ def dataset_revision(season):
 
 
 def game_scope(statement, scope):
-    statement = statement.where(Game.season == scope.season, Game.season_type == scope.season_type)
-    if scope.from_date:
-        statement = statement.where(Game.date >= scope.from_date.isoformat())
-    if scope.to_date:
-        statement = statement.where(Game.date <= scope.to_date.isoformat())
+    return _filter_games(statement, scope.season, scope.season_type,
+                         scope.from_date, scope.to_date, scope.selected_games)
+
+
+def _filter_games(statement, season, season_type, from_date, to_date, game_ids):
+    statement = statement.where(Game.season == season, Game.season_type == season_type)
+    if from_date:
+        statement = statement.where(Game.date >= from_date.isoformat())
+    if to_date:
+        statement = statement.where(Game.date <= to_date.isoformat())
+    if game_ids:
+        statement = statement.where(Game.id.in_(game_ids))
     return statement
 
 
+def _filter_period(query, column, period):
+    if period == 0:
+        return query
+    return query.where(column >= 5 if period == 5 else column == period)
+
+
 @lru_cache(maxsize=32)
-def _unit_data(season, season_type, period, from_date, to_date, size, data_revision):
+def _unit_data(season, season_type, period, from_date, to_date, game_ids, size, data_revision):
     with SessionLocal() as db:
-        query = select(UnitPeriod).join(Game).where(Game.season == season, Game.season_type == season_type)
-        if period:
-            query = query.where(UnitPeriod.period >= 5) if period == 5 else query.where(UnitPeriod.period == period)
-        if from_date:
-            query = query.where(Game.date >= from_date)
-        if to_date:
-            query = query.where(Game.date <= to_date)
+        query = _filter_games(select(UnitPeriod).join(Game), season, season_type, from_date, to_date, game_ids)
+        query = _filter_period(query, UnitPeriod.period, period)
         records = [dict(game_id=r.game_id,team_id=r.team_id,players=r.players,stats=r.stats) for r in db.scalars(query)]
     return combine_units(records, size)
 
 
 def all_units(scope, size, minimum):
     with AGGREGATE_LOCK:
-        units = _unit_data(scope.season, scope.season_type, scope.period,
-                           scope.from_date.isoformat() if scope.from_date else None,
-                           scope.to_date.isoformat() if scope.to_date else None, size, dataset_revision(scope.season))
+        units = _unit_data(scope.season, scope.season_type, scope.period, scope.from_date,
+                           scope.to_date, scope.selected_games, size, dataset_revision(scope.season))
     with SessionLocal() as db:
         names = {p.id:p.name for p in db.scalars(select(Player))}
     return [{**u,"players":[{"id":p,"name":names.get(p,str(p))} for p in u["player_ids"]],
@@ -63,16 +70,51 @@ def all_units(scope, size, minimum):
 
 def roster(scope, team_id):
     # Team membership belongs to the season, even if a date filter has no appearances.
-    scope = scope.model_copy(update={"from_date":None,"to_date":None})
+    membership_scope = scope.model_copy(update={"from_date":None,"to_date":None,"game_ids":""})
     with SessionLocal() as db:
-        query = game_scope(select(Player,PlayerBox).join(PlayerBox,Player.id == PlayerBox.player_id).join(Game),scope)
+        query = game_scope(select(Player,PlayerBox,Game.date).join(PlayerBox,Player.id == PlayerBox.player_id).join(Game),membership_scope)
         query = query.where(PlayerBox.team_id == team_id)
+        from_date = scope.from_date.isoformat() if scope.from_date else ""
+        to_date = scope.to_date.isoformat() if scope.to_date else "9999-12-31"
+        game_ids = set(scope.selected_games)
         result = {}
-        for p,box in db.execute(query):
+        for p,box,game_date in db.execute(query):
             row = result.setdefault(p.id,{"id":p.id,"name":p.name,"position":p.position,"jersey":p.jersey,"seconds":0,"games":0})
-            row["seconds"] += box.stats.get("seconds",0)
-            row["games"] += 1
+            if from_date <= game_date <= to_date and (not game_ids or box.game_id in game_ids):
+                row["seconds"] += box.stats.get("seconds",0)
+                row["games"] += 1
         return sorted(result.values(),key=lambda p:p["seconds"],reverse=True)
+
+
+def team_games(scope, team_id):
+    scope = scope.model_copy(update={"game_ids": ""})
+    query = game_scope(select(Game), scope).where(or_(Game.home_team == team_id, Game.away_team == team_id))
+    games = []
+    with SessionLocal() as db:
+        for game in db.scalars(query.order_by(Game.date.desc(), Game.id.desc())):
+            home = team_id == game.home_team
+            opponent = game.away_team if home else game.home_team
+            games.append({
+                "id": game.id, "date": game.date, "home": home,
+                "opponent": TEAMS.get(opponent, {"id": opponent, "abbreviation": "NBA", "name": "NBA team"}),
+                "points": game.home_score if home else game.away_score,
+                "opp_points": game.away_score if home else game.home_score,
+            })
+    return games
+
+
+def team_metrics(scope, team_id):
+    query = game_scope(select(UnitPeriod).join(Game).where(UnitPeriod.team_id == team_id), scope)
+    query = _filter_period(query, UnitPeriod.period, scope.period)
+    with SessionLocal() as db:
+        # Roll up each team-period row exactly once using the lineup metric formulas.
+        records = (dict(game_id=row.game_id, team_id=team_id, players=(), stats=row.stats)
+                   for row in db.scalars(query))
+        units = combine_units(records, 0)
+    if not units:
+        return None
+    metrics = units[0]
+    return {key: value for key, value in metrics.items() if key not in {"key", "team_id", "player_ids", "raw"}}
 
 
 def shot_data(scope, team_id=None, player_ids=None, shooter=None):
@@ -83,30 +125,39 @@ def shot_data(scope, team_id=None, player_ids=None, shooter=None):
             query = query.where(Shot.team_id == team_id)
         if shooter:
             query = query.where(Shot.player_id == shooter)
-        if scope.period:
-            query = query.where(Shot.period >= 5) if scope.period == 5 else query.where(Shot.period == scope.period)
+        if selected:
+            query = query.where(Shot.player_id.in_(selected))
+        query = _filter_period(query, Shot.period, scope.period)
         shots = [{"id":f"{s.game_id}:{s.event_id}","game_id":s.game_id,"player_id":s.player_id,"period":s.period,
                   "made":bool(s.made),"value":s.value,"x":s.x,"y":s.y,"description":s.description}
                  for s in db.scalars(query) if selected.issubset(set(s.players))]
+        shooters = {}
+        if team_id and not shooter:
+            shooter_ids = selected or {s["player_id"] for s in shots}
+            if shooter_ids:
+                names = dict(db.execute(select(Player.id, Player.name).where(Player.id.in_(shooter_ids))).all())
+                shooters = {pid: names.get(pid, str(pid)) for pid in shooter_ids}
     zones = defaultdict(lambda:{"attempts":0,"made":0})
     for s in shots:
         distance = ((s["x"] or 0)**2+(s["y"] or 0)**2)**.5 / 10
         zone = "No location" if s["x"] is None or s["y"] is None else "Three-point" if s["value"] == 3 else "At the rim" if distance <= 4 else "Mid-range"
         zones[zone]["attempts"] += 1
         zones[zone]["made"] += int(s["made"])
-    return {"shots":shots,"zones":[{"name":k,**v,"pct":round(100*v["made"]/v["attempts"],1)} for k,v in zones.items()],
+    return {"shots":shots,"shooters":shooters,"zones":[{"name":k,**v,"pct":round(100*v["made"]/v["attempts"],1)} for k,v in zones.items()],
             "attempts":len(shots),"made":sum(s["made"] for s in shots),
             "missing_locations":sum(s["x"] is None or s["y"] is None for s in shots),
             "located_attempts":sum(s["x"] is not None and s["y"] is not None for s in shots),
             "beyond_half_court":sum(s["y"] is not None and s["y"]>417.5 for s in shots)}
 
 
-def player_detail(player_id, scope):
+def player_detail(player_id, scope, team_id=None):
     with SessionLocal() as db:
         p = db.get(Player,player_id)
         if p is None:
             return None
         query = game_scope(select(PlayerBox).join(Game),scope).where(PlayerBox.player_id == player_id)
+        if team_id:
+            query = query.where(PlayerBox.team_id == team_id)
         boxes = list(db.scalars(query))
         total = defaultdict(float)
         for b in boxes:
@@ -120,7 +171,7 @@ def player_detail(player_id, scope):
                  "fg_pct":round(100*total["fieldGoalsMade"]/total["fieldGoalsAttempted"],1) if total["fieldGoalsAttempted"] else None,
                  "three_pct":round(100*total["threePointersMade"]/total["threePointersAttempted"],1) if total["threePointersAttempted"] else None}
         result = {"id":p.id,"name":p.name,"position":p.position,"jersey":p.jersey,"teams":[TEAMS[t] for t in set(b.team_id for b in boxes) if t in TEAMS],"stats":stats}
-    result["shooting"] = shot_data(scope,shooter=player_id)
+    result["shooting"] = shot_data(scope,team_id=team_id,shooter=player_id)
     return result
 
 

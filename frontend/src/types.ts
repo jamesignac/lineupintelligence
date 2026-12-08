@@ -1,4 +1,4 @@
-export type View = "experiment" | "viewer" | "compare";
+export type View = "experiment" | "viewer" | "compare" | "team";
 export type ProfileHandler = (playerId: number, teamId: number) => void;
 export interface Scope {
   season: string;
@@ -6,6 +6,20 @@ export interface Scope {
   period: number;
   from_date: string;
   to_date: string;
+  game_ids: string;
+}
+export interface TeamGame {
+  id: string;
+  date: string;
+  home: boolean;
+  opponent: Team;
+  points: number;
+  opp_points: number;
+}
+
+export interface TeamAnalysis {
+  metrics: (Record<string, number | null> & { games: number }) | null;
+  shooting: Shooting;
 }
 export interface Team {
   id: number;
@@ -65,6 +79,7 @@ export interface Shot {
   description: string;
 }
 export interface Shooting {
+  shooters?: Record<number, string>;
   shots: Shot[];
   zones: { name: string; attempts: number; made: number; pct: number }[];
   attempts: number;

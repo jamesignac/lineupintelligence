@@ -1,3 +1,4 @@
+import { lineupShooting } from "../lineupShooting";
 import { useEffect, useRef } from "react";
 import { Layers3, X } from "lucide-react";
 import { query, number, useApi } from "../api";
@@ -33,6 +34,7 @@ export function Experiment({
   minimum,
   onMinimum,
   onChoose,
+  onTeamGames,
 }: {
   scope: Scope;
   teams: Team[];
@@ -44,12 +46,13 @@ export function Experiment({
   minimum: number;
   onMinimum: (n: number) => void;
   onChoose: (u: Unit) => void;
+  onTeamGames: () => void;
 }) {
   const roster = useApi<Player[]>(
     `/api/roster?${query(scope, { team_id: teamId })}`,
   );
   const analysis = useApi<Analysis>(
-    selected.length >= 2
+    selected.length > 0
       ? `/api/analyze?${query(scope, { team_id: teamId, players: selected.join(","), min_poss: minimum })}`
       : null,
   );
@@ -72,6 +75,10 @@ export function Experiment({
     .map((id) => roster.data?.find((p) => p.id === id))
     .filter((p): p is Player => !!p);
   const unit = analysis.data?.unit;
+  const shooting =
+    unit && analysis.data
+      ? lineupShooting(analysis.data.shooting, unit.players)
+      : null;
   return (
     <>
       <div className="view-toolbar">
@@ -89,6 +96,9 @@ export function Experiment({
             ))}
           </select>
         </label>
+        <button className="button subtle" onClick={onTeamGames}>
+          View team games
+        </button>
         <label className="threshold">
           Percentile minimum
           <select
@@ -123,10 +133,13 @@ export function Experiment({
                   {teams.find((t) => t.id === teamId)?.abbreviation || "NBA"}{" "}
                   <span>{selected.length}-player unit</span>
                 </h2>
-                <div className="selected-players">
+                <div className="selected-players" data-team={teamId}>
                   {names.map((p) => (
                     <span className="selected-chip" key={p.id}>
-                      <button onClick={() => onProfile(p.id, teamId)}>
+                      <button
+                        className="team-color team-color-strong"
+                        onClick={() => onProfile(p.id, teamId)}
+                      >
                         <PlayerAvatar
                           id={p.id}
                           name={p.name}
@@ -137,6 +150,7 @@ export function Experiment({
                         {p.name}
                       </button>
                       <button
+                        className="team-color team-color-strong"
                         aria-label={`Remove ${p.name}`}
                         onClick={() =>
                           onSelect(selected.filter((id) => id !== p.id))
@@ -160,16 +174,16 @@ export function Experiment({
                 </div>
               )}
             </div>
-            {selected.length < 2 ? (
-              <Empty title="Good lineups start with good company">
-                Choose at least two players from the roster to explore their
-                shared minutes.
+            {!selected.length ? (
+              <Empty title="Select a player to start">
+                Choose one to five players to see how the team performs with
+                them on the floor.
               </Empty>
             ) : analysis.loading ? (
               <Loading label="Calculating lineup performance" />
             ) : analysis.error ? (
               <Notice error={analysis.error} retry={analysis.retry} />
-            ) : unit && analysis.data ? (
+            ) : unit && shooting ? (
               <>
                 <Metrics unit={unit} />
                 <details className="additional-metrics">
@@ -198,7 +212,7 @@ export function Experiment({
                     }
                   />
                   {unit.qualified
-                    ? `Percentiles among ${analysis.data.peer_count.toLocaleString()} qualifying ${selected.length}-player units`
+                    ? `Percentiles among ${unit.peer_count.toLocaleString()} qualifying ${selected.length}-player units`
                     : `Small sample · percentiles need ${minimum} offensive and defensive possessions`}
                   <span className="desktop-only">
                     {" "}
@@ -211,15 +225,16 @@ export function Experiment({
                   </span>
                 </div>
                 <div className="chart-layout">
-                  <ShotChart shooting={analysis.data.shooting} />
-                  <ShootingSplits
-                    shooting={analysis.data.shooting}
-                    unit={unit}
+                  <ShotChart
+                    shooting={shooting}
+                    teamId={teamId}
+                    season={scope.season}
                   />
+                  <ShootingSplits shooting={shooting} unit={unit} />
                 </div>
               </>
             ) : (
-              <Empty title="No shared minutes in this scope">
+              <Empty title="No lineup minutes in this scope">
                 This combination has no observed minutes. Try different players
                 or a broader date or period filter.
               </Empty>
@@ -231,8 +246,8 @@ export function Experiment({
                 <div>
                   <h2>More from this team</h2>
                   <p className="muted">
-                    Other {selected.length}-player units, ordered by shared
-                    minutes
+                    Other {selected.length}-player units, ordered by minutes
+                    played
                   </p>
                 </div>
                 <Layers3 size={18} />

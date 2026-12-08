@@ -61,6 +61,11 @@ class Scope(BaseModel):
     period: int = Field(default=0,ge=0,le=5)
     from_date: date | None = None
     to_date: date | None = None
+    game_ids: str = Field(default="", max_length=1100, pattern=r"^(?:[0-9]{10}(?:,[0-9]{10})*)?$")
+
+    @property
+    def selected_games(self) -> tuple[str, ...]:
+        return tuple(sorted(set(self.game_ids.split(",")))) if self.game_ids else ()
 
     @model_validator(mode="after")
     def valid_range(self):
@@ -101,8 +106,18 @@ def roster(scope:ScopeQuery,team_id:int=Query(gt=0)):
     return queries.roster(scope,team_id)
 
 
+@app.get("/api/team-games")
+def team_games(scope:ScopeQuery, team_id:int=Query(gt=0)):
+    return queries.team_games(scope, team_id)
+
+
+@app.get("/api/team-analysis")
+def team_analysis(scope:ScopeQuery, team_id:int=Query(gt=0)):
+    return {"metrics": queries.team_metrics(scope, team_id), "shooting": queries.shot_data(scope, team_id)}
+
+
 @app.get("/api/lineups")
-def lineups(scope:ScopeQuery,size:int=Query(5,ge=2,le=5),team_id:int|None=Query(None,gt=0),
+def lineups(scope:ScopeQuery,size:int=Query(5,ge=1,le=5),team_id:int|None=Query(None,gt=0),
             min_poss:int=Query(0,ge=0,le=10000),rank_min_poss:int=Query(20,ge=1,le=10000),min_minutes:float=Query(0,ge=0,le=10000),
             metric:Sort="net_rating",floor:float|None=Query(None,allow_inf_nan=False),sort:Sort="minutes",direction:Literal["asc","desc"]="desc",
             q:str=Query("",max_length=100),page:int=Query(1,ge=1,le=10000),limit:int=Query(25,ge=1,le=100)):
@@ -125,8 +140,8 @@ def analyze(scope:ScopeQuery,team_id:int=Query(gt=0),players:str=Query(max_lengt
     except ValueError:
         raise HTTPException(422,"Player IDs must be comma-separated integers")
     available = {p["id"] for p in queries.roster(scope,team_id)}
-    if len(ids) < 2 or len(ids) > 5 or len(set(ids)) != len(ids) or not set(ids).issubset(available):
-        raise HTTPException(422,"Select 2–5 different players who played for this team in the selected season")
+    if not 1 <= len(ids) <= 5 or len(set(ids)) != len(ids) or not set(ids).issubset(available):
+        raise HTTPException(422,"Select 1–5 different players who played for this team in the selected season")
     units = queries.all_units(scope,len(ids),min_poss)
     unit = next((u for u in units if u["team_id"] == team_id and u["player_ids"] == ids),None)
     teammates = sorted((u for u in units if u["team_id"] == team_id and u["player_ids"] != ids),key=lambda u:u["minutes"],reverse=True)[:6]
@@ -135,8 +150,8 @@ def analyze(scope:ScopeQuery,team_id:int=Query(gt=0),players:str=Query(max_lengt
 
 
 @app.get("/api/players/{player_id}")
-def player(player_id:int,scope:ScopeQuery):
-    result = queries.player_detail(player_id,scope)
+def player(player_id:int,scope:ScopeQuery,team_id:int|None=Query(None,gt=0)):
+    result = queries.player_detail(player_id,scope,team_id)
     if result is None:
         raise HTTPException(404,"Player not found in the imported data")
     return result

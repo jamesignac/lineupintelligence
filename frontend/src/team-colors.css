@@ -1,0 +1,133 @@
+/* Franchise palette colors for player cards, keyed by NBA team ID.
+   https://sportsbrackets.net/2026/05/19/complete-nba-team-identity-guide-logos-colors-and-arenas-for-all-30-teams/ */
+[data-team="1610612737"],
+[data-team="1610612757"] {
+  --team-primary: #e03a3e;
+}
+[data-team="1610612738"] {
+  --team-primary: #007a33;
+}
+[data-team="1610612739"] {
+  --team-primary: #860038;
+}
+[data-team="1610612740"],
+[data-team="1610612750"] {
+  --team-primary: #0c2340;
+}
+[data-team="1610612741"],
+[data-team="1610612745"],
+[data-team="1610612761"] {
+  --team-primary: #ce1141;
+}
+[data-team="1610612742"] {
+  --team-primary: #00538c;
+}
+[data-team="1610612743"] {
+  --team-primary: #0e2240;
+}
+[data-team="1610612744"] {
+  --team-primary: #1d428a;
+}
+[data-team="1610612746"] {
+  --team-primary: #1d42ba;
+}
+[data-team="1610612765"] {
+  --team-primary: #c8102e;
+}
+[data-team="1610612747"] {
+  --team-primary: #552583;
+}
+[data-team="1610612748"] {
+  --team-primary: #98002e;
+}
+[data-team="1610612749"] {
+  --team-primary: #00471b;
+}
+[data-team="1610612751"] {
+  --team-primary: #000000;
+}
+[data-team="1610612752"] {
+  --team-primary: #f58426;
+}
+[data-team="1610612755"] {
+  --team-primary: #006bb6;
+}
+[data-team="1610612753"] {
+  --team-primary: #0077c0;
+}
+[data-team="1610612754"] {
+  --team-primary: #fdbb30;
+}
+[data-team="1610612756"] {
+  --team-primary: #1d1160;
+}
+[data-team="1610612766"] {
+  --team-primary: #00a6a6;
+}
+[data-team="1610612758"] {
+  --team-primary: #5a2d81;
+}
+[data-team="1610612759"] {
+  --team-primary: #c4ced4;
+}
+[data-team="1610612760"] {
+  --team-primary: #007ac1;
+}
+[data-team="1610612762"] {
+  --team-primary: #7028bb;
+}
+[data-team="1610612764"] {
+  --team-primary: #e31837;
+}
+[data-team="1610612763"] {
+  --team-primary: #5d76a9;
+}
+
+.app-shell [data-team] .team-color {
+  --team-cool: color-mix(in srgb, var(--team-primary, #76649e) 84%, #7863bb);
+  --team-paper: #f4f4ff;
+  --team-fill: 22%;
+  background-color: color-mix(
+    in srgb,
+    var(--team-cool) var(--team-fill),
+    var(--team-paper)
+  );
+  color: var(--ink);
+}
+
+.app-shell [data-team] .team-color:is([aria-pressed="true"], .team-color-strong) {
+  --team-fill: 41%;
+}
+
+.app-shell [data-team] .team-color:disabled {
+  --team-fill: 12%;
+  opacity: 1;
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.shooter-cards:has(.shooter-card[aria-pressed="true"])
+  .shooter-card[aria-pressed="false"] {
+  filter: grayscale(1);
+  --team-primary: #777;
+  --team-paper: #e8e8e8;
+  --ink: #424242;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .app-shell [data-team] .team-color:hover:not(:disabled) {
+    --team-fill: 31%;
+    background-color: color-mix(
+      in srgb,
+      var(--team-cool) var(--team-fill),
+      var(--team-paper)
+    );
+  }
+
+  .app-shell
+    .team-color:is([aria-pressed="true"], .team-color-strong):hover:not(
+      :disabled
+    ) {
+    --team-fill: 46%;
+  }
+}

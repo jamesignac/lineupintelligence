@@ -10,21 +10,24 @@ import {
   Notice,
   Pager,
 } from "../components";
-const params = new URLSearchParams(window.location.search);
-
 export function Viewer({
   scope,
   teams,
   onChoose,
   onProfile,
+  initialTeam,
 }: {
   scope: Scope;
   teams: Team[];
   onChoose: (u: Unit) => void;
   onProfile: ProfileHandler;
+  initialTeam?: number;
 }) {
+  const params = new URLSearchParams(window.location.search);
   const [size, setSize] = useState(Number(params.get("unit_size")) || 5),
-    [team, setTeam] = useState(params.get("viewer_team") || ""),
+    [team, setTeam] = useState(
+      initialTeam?.toString() ?? params.get("viewer_team") ?? "",
+    ),
     [minPoss, setMinPoss] = useState(
       Number(params.get("viewer_min_poss")) || 0,
     ),
@@ -81,9 +84,9 @@ export function Viewer({
             value={size}
             onChange={(e) => setSize(Number(e.target.value))}
           >
-            {[2, 3, 4, 5].map((n) => (
+            {[1, 2, 3, 4, 5].map((n) => (
               <option key={n} value={n}>
-                {n} players
+                {n} {n === 1 ? "player" : "players"}
               </option>
             ))}
           </select>
@@ -93,7 +96,7 @@ export function Viewer({
           <select value={team} onChange={(e) => setTeam(e.target.value)}>
             <option value="">All teams</option>
             {teams
-              .filter((t) => t.games)
+              .filter((t) => t.games || String(t.id) === team)
               .map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}

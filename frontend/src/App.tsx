@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeftRight,
   ArrowUpRight,
+  CalendarDays,
   Check,
   FlaskConical,
   Info,
@@ -17,6 +18,7 @@ import { ScopeControls } from "./views/ScopeControls";
 import { Experiment } from "./views/Experiment";
 import { Viewer } from "./views/Viewer";
 import { Compare } from "./views/Compare";
+import { TeamGames } from "./views/TeamGames";
 
 const params = new URLSearchParams(window.location.search);
 const parseIds = (value: string | null) =>
@@ -34,21 +36,34 @@ const initialScope: Scope = {
   period: Number(params.get("period")) || 0,
   from_date: params.get("from_date") || "",
   to_date: params.get("to_date") || "",
+  game_ids: [
+    ...new Set(
+      (params.get("game_ids") || "")
+        .split(",")
+        .filter((id) => /^[0-9]{10}$/.test(id)),
+    ),
+  ]
+    .slice(0, 100)
+    .join(","),
 };
 const viewTitles = {
   experiment: "Lineup experimenter",
   viewer: "The lineup index",
   compare: "Lineup comparison",
+  team: "Team games",
 };
 const viewDescriptions = {
   experiment: "Find what happens when the right players share the floor.",
   viewer: "Every observed unit. One place to find the combinations that work.",
   compare: "Two units, the same lens. Put their performance in perspective.",
+  team: "Review recent results and analyze one game or a group of games.",
 };
 
 export default function App() {
   const [view, setView] = useState<View>(
-    (["experiment", "viewer", "compare"].includes(params.get("view") || "")
+    (["experiment", "viewer", "compare", "team"].includes(
+      params.get("view") || "",
+    )
       ? params.get("view")
       : "experiment") as View,
   );
@@ -68,10 +83,13 @@ export default function App() {
     ),
     [minimum, setMinimum] = useState(Number(params.get("min_poss")) || 20),
     [shared, setShared] = useState(false),
+    [viewerTeam, setViewerTeam] = useState<number>(),
     [menu, setMenu] = useState(false),
     [method, setMethod] = useState(false);
   const meta = useApi<Meta>("/api/meta");
-  const teams = useApi<Team[]>(`/api/teams?${query(scope)}`);
+  const teams = useApi<Team[]>(
+    `/api/teams?${query({ ...scope, game_ids: "" })}`,
+  );
   const coverage = meta.data?.seasons.find(
     (s) => s.season === scope.season && s.season_type === scope.season_type,
   );
@@ -86,7 +104,11 @@ export default function App() {
           .sort()
           .reverse()[0];
         if (!latest) return;
-        setScope((s) => ({ ...s, season: latest }));
+        setScope((s) => ({
+          ...s,
+          season: latest,
+          game_ids: latest === s.season ? s.game_ids : "",
+        }));
         if (latest !== initialScope.season) {
           setSelected([]);
           setRight([]);
@@ -112,6 +134,7 @@ export default function App() {
       "period",
       "from_date",
       "to_date",
+      "game_ids",
       "view",
       "team",
       "players",
@@ -134,6 +157,7 @@ export default function App() {
     if (s.season !== scope.season || s.season_type !== scope.season_type) {
       setSelected([]);
       setRight([]);
+      s = { ...s, game_ids: "" };
     }
     setScope(s);
   };
@@ -150,6 +174,7 @@ export default function App() {
     ["experiment", FlaskConical, "Experimenter"],
     ["viewer", Layers3, "Lineup viewer"],
     ["compare", ArrowLeftRight, "Compare lineups"],
+    ["team", CalendarDays, "Team games"],
   ];
   const openData = () => {
     setMethod(true);
@@ -166,13 +191,13 @@ export default function App() {
       <a className="skip-link" href="#workspace">
         Skip to analysis
       </a>
-      <aside className={`sidebar ${menu ? "menu-open" : ""}`}>
+      <header className={`masthead ${menu ? "menu-open" : ""}`}>
         <a
           href="?view=experiment"
           className="brand"
           aria-label="Lineup Intelligence home"
         >
-          <span className="brand-symbol">
+          <span className="brand-symbol" aria-hidden="true">
             <span />
             <span />
             <span />
@@ -197,30 +222,20 @@ export default function App() {
               aria-current={view === key ? "page" : undefined}
               onClick={() => {
                 setView(key);
+                if (key === "viewer") setViewerTeam(undefined);
                 setMenu(false);
               }}
             >
               <Icon size={18} />
               <span>{label}</span>
-              {view === key && <span className="nav-indicator" />}
             </button>
           ))}
         </nav>
-        <div className="sidebar-bottom">
-          <button onClick={openData}>
-            <Info size={17} />
-            Data & methodology
-          </button>
-          <div className="sidebar-edition">
-            <span className="status-dot" />
-            NBA edition<span>v0.1</span>
-          </div>
-        </div>
-      </aside>
+      </header>
       <main id="workspace" className="workspace">
         <div className="topbar">
           <span>
-            NBA <span className="breadcrumb-divider">/</span> Lineup analysis
+            NBA <span className="breadcrumb-divider">/</span> {scope.season}
           </span>
           <span className="dataset-status">
             <span className="status-dot" />
@@ -234,7 +249,11 @@ export default function App() {
             <h1>{viewTitles[view]}</h1>
             <p>{viewDescriptions[view]}</p>
           </div>
-          <button className="button share-button" onClick={share}>
+          <button
+            className="button share-button"
+            aria-label={shared ? "Link copied" : "Share analysis"}
+            onClick={share}
+          >
             {shared ? <Check size={16} /> : <Share2 size={16} />}
             <span>{shared ? "Link copied" : "Share analysis"}</span>
           </button>
@@ -276,6 +295,7 @@ export default function App() {
             onTeam={(id) => {
               setTeam(id);
               setSelected([]);
+              changeScope({ ...scope, game_ids: "" });
             }}
             selected={selected}
             onSelect={setSelected}
@@ -283,13 +303,34 @@ export default function App() {
             minimum={minimum}
             onMinimum={setMinimum}
             onChoose={choose}
+            onTeamGames={() => setView("team")}
           />
         ) : view === "viewer" ? (
           <Viewer
             scope={scope}
             teams={teams.data}
+            initialTeam={viewerTeam}
             onChoose={choose}
             onProfile={openProfile}
+          />
+        ) : view === "team" ? (
+          <TeamGames
+            key={`${team}:${scope.season}:${scope.season_type}`}
+            scope={scope}
+            teams={teams.data}
+            teamId={team}
+            onTeam={(id) => {
+              setTeam(id);
+              setSelected([]);
+              changeScope({ ...scope, game_ids: "" });
+            }}
+            onGames={(game_ids) => changeScope({ ...scope, game_ids })}
+            onProfile={openProfile}
+            onLineups={() => {
+              setViewerTeam(team);
+              setView("viewer");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
           />
         ) : (
           <Compare
@@ -309,7 +350,7 @@ export default function App() {
         <footer className="page-footer">
           <span>NBA data · processed with pbpstats</span>
           <button className="text-button" onClick={openData}>
-            About the numbers <ArrowUpRight size={12} />
+            Data & methodology <ArrowUpRight size={12} />
           </button>
           <span>
             {coverage?.through_date
@@ -375,17 +416,17 @@ export default function App() {
               <div>
                 <h3>Observed, not predicted</h3>
                 <p>
-                  Two to four selected players include every unit containing
-                  those players. Five selected players match an exact lineup. No
-                  shared minutes means no observed result.
+                  One to four selected players include every lineup containing
+                  all of them. Five selected players match an exact lineup.
+                  Results describe team performance during those minutes.
                 </p>
                 <h3>Ratings & shooting</h3>
                 <p>
                   Offensive and defensive ratings are points per 100
                   corresponding possessions. Net rating is their difference.
                   eFG% accounts for the extra value of threes. Shots use
-                  event-time lineups; possession counts follow pbpstats
-                  attribution.
+                  event-time lineups. Lineup shot charts show attempts by the
+                  selected players. Possession counts follow pbpstats attribution.
                 </p>
                 <h3>Six lineup factors</h3>
                 <p>
@@ -404,10 +445,10 @@ export default function App() {
                 <h3>A fair comparison pool</h3>
                 <p>
                   Percentiles compare the same season, season type, dates, game
-                  period and unit size. Both offensive and defensive samples
-                  must meet the selected threshold. Higher percentiles always
-                  mean better performance, including defense and turnover rate.
-                  Ties use midranks.
+                  period, selected games and unit size. Both offensive and
+                  defensive samples must meet the selected threshold. Higher
+                  percentiles always mean better performance, including defense
+                  and turnover rate. Ties use midranks.
                 </p>
                 <h3>Daily updates</h3>
                 <p>

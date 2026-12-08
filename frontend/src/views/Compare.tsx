@@ -1,3 +1,4 @@
+import { lineupShooting } from "../lineupShooting";
 import { useEffect, useRef } from "react";
 import { ArrowLeftRight, ArrowUpRight, Check } from "lucide-react";
 import { query, number, signed, useApi } from "../api";
@@ -57,12 +58,13 @@ function CompareUnit({
     onSelect,
   ]);
   return (
-    <div className="compare-builder">
+    <div className="compare-builder" data-team={team}>
       <div className="section-heading">
         <h2>{label}</h2>
         <label>
           <span className="sr-only">{label} team</span>
           <select
+            className="team-color team-color-strong"
             aria-label={`${label} team`}
             value={team}
             onChange={(e) => onTeam(Number(e.target.value))}
@@ -86,7 +88,7 @@ function CompareUnit({
           roster.data?.map((p) => (
             <button
               key={p.id}
-              className={`compare-pick ${selected.includes(p.id) ? "active" : ""}`}
+              className={`compare-pick team-color ${selected.includes(p.id) ? "active" : ""}`}
               onClick={() =>
                 onSelect(
                   selected.includes(p.id)
@@ -125,7 +127,7 @@ function CompareUnit({
       <div className="compare-profile-links">
         {selected.map((id) => (
           <button
-            className="text-button"
+            className="text-button team-color"
             key={id}
             onClick={() => onProfile(id, team)}
           >
@@ -164,12 +166,12 @@ export function Compare({
   onProfile: ProfileHandler;
 }) {
   const a = useApi<Analysis>(
-    left.length >= 2
+    left.length > 0
       ? `/api/analyze?${query(scope, { team_id: leftTeam, players: left.join(","), min_poss: 20 })}`
       : null,
   );
   const b = useApi<Analysis>(
-    right.length >= 2
+    right.length > 0
       ? `/api/analyze?${query(scope, { team_id: rightTeam, players: right.join(","), min_poss: 20 })}`
       : null,
   );
@@ -216,9 +218,9 @@ export function Compare({
           onProfile={onProfile}
         />
       </div>
-      {left.length < 2 || right.length < 2 ? (
+      {!left.length || !right.length ? (
         <Empty title="Set up both sides">
-          Choose 2–5 teammates for each lineup to compare their observed
+          Choose 1–5 players for each lineup to compare their observed
           performance.
         </Empty>
       ) : a.loading || b.loading ? (
@@ -232,7 +234,7 @@ export function Compare({
           }}
         />
       ) : !u || !v ? (
-        <Empty title="One unit has no shared minutes">
+        <Empty title="One unit has no minutes in this scope">
           Adjust the selection or broaden your filters. Unplayed units have no
           observed rating.
         </Empty>
@@ -319,11 +321,15 @@ export function Compare({
           </section>
           <div className="compare-charts panel">
             <ShotChart
-              shooting={a.data!.shooting}
+              shooting={lineupShooting(a.data!.shooting, u.players)}
+              teamId={leftTeam}
+              season={scope.season}
               title={`${u.team.abbreviation} shooting`}
             />
             <ShotChart
-              shooting={b.data!.shooting}
+              shooting={lineupShooting(b.data!.shooting, v.players)}
+              teamId={rightTeam}
+              season={scope.season}
               title={`${v.team.abbreviation} shooting`}
               compact
             />

@@ -173,6 +173,7 @@ export function PlayerPicker({
     <section
       className={`picker panel ${isCollapsed ? "is-collapsed" : ""}`}
       aria-label="Lineup player selection"
+      data-team={teamId}
     >
       <div className="section-heading">
         <h2>Your lineup</h2>
@@ -187,7 +188,7 @@ export function PlayerPicker({
         </button>
       </div>
       <p className="muted picker-help">
-        Select 2–5 teammates to see their shared minutes.
+        Select 1–5 players to see how the team plays with them on the floor.
       </p>
       <div className="roster-content">
         <label className="search-input">
@@ -215,7 +216,7 @@ export function PlayerPicker({
                 key={p.id}
               >
                 <button
-                  className="roster-select"
+                  className="roster-select team-color"
                   aria-pressed={selected.includes(p.id)}
                   disabled={!selected.includes(p.id) && selected.length === 5}
                   onClick={() => toggle(p.id)}
@@ -238,7 +239,7 @@ export function PlayerPicker({
                   </span>
                 </button>
                 <button
-                  className="icon-button profile-link"
+                  className="icon-button profile-link team-color"
                   title={`Open ${p.name}'s player card`}
                   aria-label={`Open player card for ${p.name}`}
                   onClick={() => onProfile(p.id, teamId)}
@@ -337,16 +338,50 @@ export function ShotChart({
   shooting,
   title = "Shot distribution",
   compact = false,
+  teamId,
+  season,
+  shooterSelection,
 }: {
   shooting: Shooting;
   title?: string;
   compact?: boolean;
+  teamId?: number;
+  season?: string;
+  shooterSelection?: {
+    players: Set<number>;
+    onChange: (players: Set<number>) => void;
+  };
 }) {
   const clipId = useId();
   const [filter, setFilter] = useState("all");
   const [density, setDensity] = useState(false);
   const [fullCourt, setFullCourt] = useState(false);
-  const shots = shooting.shots.filter(
+  const [localShooters, setLocalShooters] = useState<Set<number>>(
+    () => new Set(),
+  );
+  const focusedShooters = shooterSelection?.players ?? localShooters;
+  const setFocusedShooters = shooterSelection?.onChange ?? setLocalShooters;
+  const shooters = Object.entries(shooting.shooters ?? {}).sort((a, b) =>
+    a[1].localeCompare(b[1]),
+  );
+  const focused = shooters.filter(([id]) => focusedShooters.has(Number(id)));
+  const focusLabel =
+    focused.length === 1
+      ? focused[0][1]
+      : focused.length > 1
+        ? `${focused.length} selected shooters`
+        : "";
+  const activeShots = focusLabel
+    ? shooting.shots.filter((s) => focusedShooters.has(s.player_id))
+    : shooting.shots;
+  const attempts = activeShots.length;
+  const made = focusLabel
+    ? activeShots.filter((s) => s.made).length
+    : shooting.made;
+  const missing = focusLabel
+    ? activeShots.filter((s) => s.x === null || s.y === null).length
+    : shooting.missing_locations;
+  const shots = activeShots.filter(
     (s) =>
       s.x !== null &&
       s.y !== null &&
@@ -366,27 +401,27 @@ export function ShotChart({
     string,
     { x: number; y: number; n: number; made: number }
   >();
-  visibleShots.forEach((s) => {
-    const x = Math.max(-250, Math.min(250, Math.round(s.x! / 20) * 20)),
-      y = Math.max(-52.5, Math.min(upperBound, Math.round(s.y! / 20) * 20)),
-      key = `${x}:${y}`;
-    const b = bins.get(key) || { x, y, n: 0, made: 0 };
-    b.n++;
-    b.made += Number(s.made);
-    bins.set(key, b);
-  });
+  if (density)
+    visibleShots.forEach((s) => {
+      const x = Math.max(-250, Math.min(250, Math.round(s.x! / 20) * 20)),
+        y = Math.max(-52.5, Math.min(upperBound, Math.round(s.y! / 20) * 20)),
+        key = `${x}:${y}`;
+      const b = bins.get(key) || { x, y, n: 0, made: 0 };
+      b.n++;
+      b.made += Number(s.made);
+      bins.set(key, b);
+    });
   const max = Math.max(1, ...Array.from(bins.values()).map((b) => b.n));
-  const pct = shooting.attempts
-    ? (100 * shooting.made) / shooting.attempts
-    : null;
+  const pct = attempts ? (100 * made) / attempts : null;
   return (
     <section className={`shot-panel ${compact ? "compact" : ""}`}>
       <div className="section-heading">
         <div>
           <h2>{title}</h2>
           <p className="muted">
-            {number(shooting.made, 0)} / {number(shooting.attempts, 0)} FG{" "}
+            {number(made, 0)} / {number(attempts, 0)} FG{" "}
             <span className="divider-dot">·</span> {number(pct)}%
+            {focusLabel && ` · ${focusLabel}`}
           </p>
         </div>
         <div className="segmented" aria-label="Shot display">
@@ -406,12 +441,59 @@ export function ShotChart({
           </button>
         </div>
       </div>
+      {shooters.length > 0 && (
+        <div className="shooter-controls">
+          <div
+            className="lineup-player-cards shooter-cards"
+            role="group"
+            aria-label="Shooter cards"
+            data-team={teamId}
+          >
+            {shooters.map(([id, name]) => {
+              const playerId = Number(id);
+              return (
+                <button
+                  className="table-player team-color shooter-card"
+                  key={id}
+                  aria-pressed={focusedShooters.has(playerId)}
+                  aria-label={`Shots by ${name}`}
+                  onClick={() => {
+                    const next = new Set(focusedShooters);
+                    if (next.has(playerId)) next.delete(playerId);
+                    else next.add(playerId);
+                    setFocusedShooters(next);
+                  }}
+                >
+                  {teamId && season && (
+                    <PlayerAvatar
+                      id={playerId}
+                      name={name}
+                      season={season}
+                      teamId={teamId}
+                      size="small"
+                    />
+                  )}
+                  <span>{name}</span>
+                </button>
+              );
+            })}
+          </div>
+          {focusLabel && (
+            <button
+              className="text-button"
+              onClick={() => setFocusedShooters(new Set())}
+            >
+              Reset shooters
+            </button>
+          )}
+        </div>
+      )}
       <div className="court-wrap">
         <svg
           viewBox={fullCourt ? "-270 -70 540 1035" : "-270 -70 540 565"}
           className="court"
           role="img"
-          aria-label={`NBA ${fullCourt ? "full" : "half"} court showing ${visibleShots.length} of ${shots.length} located attempts. ${shooting.made} of ${shooting.attempts} total attempts made.`}
+          aria-label={`NBA ${fullCourt ? "full" : "half"} court showing ${visibleShots.length} of ${shots.length} located attempts. ${made} of ${attempts} attempts made${focusLabel ? ` for ${focusLabel}` : ""}.`}
         >
           <defs>
             <clipPath id={clipId}>
@@ -473,7 +555,7 @@ export function ShotChart({
                     cy={s.y!}
                     r="3"
                     className={s.made ? "made" : "missed"}
-                    opacity=".55"
+                    opacity={0.55}
                   >
                     <title>{s.description}</title>
                   </circle>
@@ -540,14 +622,17 @@ export function ShotChart({
           </select>
         </label>
       </div>
-      {shooting.missing_locations > 0 && (
+      {missing > 0 && (
         <p className="chart-note">
-          {shooting.missing_locations} attempts have no location and are
-          included in totals.
+          {missing} attempts have no location and are included in totals.
         </p>
       )}
-      {!shooting.attempts && (
-        <p className="chart-note">No shots in this selection.</p>
+      {!attempts && (
+        <p className="chart-note">
+          {focusLabel
+            ? "No attempts from the selected shooters."
+            : "No shots in this selection."}
+        </p>
       )}
     </section>
   );
@@ -563,7 +648,7 @@ export function ShootingSplits({
   return (
     <section className="shooting-splits">
       <h2>A closer look</h2>
-      <p className="muted">Shooting by area</p>
+      <p className="muted">Shooting by area · All lineup shooters</p>
       <div className="split-table">
         <div className="split-head">
           <span>Shot area</span>
@@ -608,8 +693,8 @@ export function ShootingSplits({
       <div className="method-note">
         <Info size={16} />
         <p>
-          Actual shared minutes. Other teammates may change in 2–4 player units.
-          These results describe performance, rather than predict it.
+          Teammates can change in units of fewer than five players. These
+          results describe performance, rather than predict it.
         </p>
       </div>
     </section>
@@ -664,32 +749,33 @@ export function LineupTable({
           {units.map((u) => (
             <tr key={u.key}>
               <td>
-                <div className="table-lineup">
+                <div className="table-lineup" data-team={u.team_id}>
                   <button
-                    className="team-token"
+                    className="team-token team-color team-color-strong"
                     onClick={() => onChoose(u)}
                     title="Analyze this lineup"
                   >
                     {u.team.abbreviation}
                   </button>
                   <div className="lineup-names">
-                    {u.players.map((p, i) => (
-                      <span className="table-player" key={p.id}>
-                        <PlayerAvatar
-                          id={p.id}
-                          name={p.name}
-                          season={season}
-                          teamId={u.team_id}
-                          size="small"
-                        />
-                        <button onClick={() => onProfile(p.id, u.team_id)}>
-                          {p.name}
+                    <div className="lineup-player-cards">
+                      {u.players.map((p) => (
+                        <button
+                          className="table-player team-color"
+                          key={p.id}
+                          onClick={() => onProfile(p.id, u.team_id)}
+                        >
+                          <PlayerAvatar
+                            id={p.id}
+                            name={p.name}
+                            season={season}
+                            teamId={u.team_id}
+                            size="small"
+                          />
+                          <span>{p.name}</span>
                         </button>
-                        {i < u.players.length - 1 && (
-                          <span className="name-separator"> / </span>
-                        )}
-                      </span>
-                    ))}
+                      ))}
+                    </div>
                     <button
                       className="analyze-link"
                       onClick={() => onChoose(u)}
@@ -847,7 +933,9 @@ export function PlayerCard({
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const data = useApi<PlayerDetail>(`/api/players/${id}?${query(scope)}`);
+  const data = useApi<PlayerDetail>(
+    `/api/players/${id}?${query(scope, { team_id: teamId })}`,
+  );
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
@@ -898,9 +986,9 @@ export function PlayerCard({
               </div>
               <p className="profile-scope">
                 {scope.season} {scope.season_type.toLowerCase()} ·{" "}
-                {data.data.stats.games} imported games. Boxscore averages cover
-                the selected date range; the chart also applies the period
-                filter.
+                {data.data.stats.games} imported games. Box score averages use
+                full games in the current selection. The chart also applies the
+                period filter.
               </p>
               <dl className="profile-stats">
                 {[
@@ -908,10 +996,15 @@ export function PlayerCard({
                   ["RPG", data.data.stats.rpg],
                   ["APG", data.data.stats.apg],
                   ["MPG", data.data.stats.mpg],
+                  ["FG%", data.data.stats.fg_pct],
+                  ["3P%", data.data.stats.three_pct],
                 ].map(([label, value]) => (
                   <div key={label}>
                     <dt>{label}</dt>
-                    <dd>{number(value as number | null)}</dd>
+                    <dd>
+                      {number(value as number | null)}
+                      {value != null && String(label).endsWith("%") ? "%" : ""}
+                    </dd>
                   </div>
                 ))}
               </dl>

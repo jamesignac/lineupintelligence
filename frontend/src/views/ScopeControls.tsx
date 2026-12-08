@@ -12,6 +12,9 @@ export function ScopeControls({
   meta: Meta | null;
 }) {
   const [dates, setDates] = useState(!!(scope.from_date || scope.to_date));
+  const [from, setFrom] = useState(scope.from_date);
+  const [through, setThrough] = useState(scope.to_date);
+  const selectedGames = scope.game_ids ? scope.game_ids.split(",").length : 0;
   const seasons = Array.from(
     new Set([scope.season, ...(meta?.seasons.map((s) => s.season) || [])]),
   )
@@ -68,39 +71,72 @@ export function ScopeControls({
       <button
         className={`button subtle date-toggle ${dates ? "is-selected" : ""}`}
         onClick={() => setDates(!dates)}
+        aria-label="Date range"
         aria-expanded={dates}
       >
         <SlidersHorizontal size={15} />
-        Date range
+        {scope.from_date && scope.to_date
+          ? `${scope.from_date} to ${scope.to_date}`
+          : scope.from_date
+            ? `From ${scope.from_date}`
+            : scope.to_date
+              ? `Through ${scope.to_date}`
+              : "Date range"}
         <ChevronDown size={14} />
       </button>
       {dates && (
-        <div className="date-fields">
+        <form
+          className="date-fields"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!from || !through || from <= through)
+              onChange({ ...scope, from_date: from, to_date: through });
+          }}
+        >
           <label>
             From
             <input
               type="date"
-              value={scope.from_date}
-              max={scope.to_date || undefined}
-              onChange={(e) =>
-                onChange({ ...scope, from_date: e.target.value })
-              }
+              value={from}
+              max={through || undefined}
+              onChange={(e) => setFrom(e.target.value)}
             />
           </label>
           <label>
             Through
             <input
               type="date"
-              value={scope.to_date}
-              min={scope.from_date || undefined}
-              onChange={(e) => onChange({ ...scope, to_date: e.target.value })}
+              value={through}
+              min={from || undefined}
+              onChange={(e) => setThrough(e.target.value)}
             />
           </label>
+          <button className="button subtle" type="submit">
+            Apply dates
+          </button>
           <button
             className="text-button"
-            onClick={() => onChange({ ...scope, from_date: "", to_date: "" })}
+            type="button"
+            onClick={() => {
+              setFrom("");
+              setThrough("");
+              onChange({ ...scope, from_date: "", to_date: "" });
+            }}
           >
             Reset dates
+          </button>
+        </form>
+      )}
+      {selectedGames > 0 && (
+        <div className="game-scope">
+          <span>
+            {selectedGames} selected {selectedGames === 1 ? "game" : "games"}
+          </span>
+          <button
+            className="text-button"
+            onClick={() => onChange({ ...scope, game_ids: "" })}
+          >
+            Clear game selection
           </button>
         </div>
       )}
