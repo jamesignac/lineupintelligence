@@ -68,8 +68,9 @@ def _sorted_percentile(value, peers, lower_better=False):
     return round(100 * (len(peers) - rank if lower_better else rank) / len(peers))
 
 
-def add_percentiles(units, minimum):
-    qualified = [u for u in units if min(u["off_poss"], u["def_poss"]) >= minimum]
+def add_percentiles(units, minimum, *, reference=None):
+    peers = units if reference is None else reference
+    qualified = [u for u in peers if min(u["off_poss"], u["def_poss"]) >= minimum]
     pools = {k: sorted(u[k] for u in qualified if u[k] is not None) for k in METRICS}
     result = []
     for unit in units:

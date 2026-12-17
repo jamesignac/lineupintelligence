@@ -11,7 +11,9 @@ import {
   Share2,
   X,
 } from "lucide-react";
-import { query, useApi } from "./api";
+import { query, Refreshing, useApi } from "./api";
+import { useLineup } from "./Wowy";
+import { useStartup } from "./Startup";
 import type { Meta, Scope, Team, Unit, View } from "./types";
 import { Empty, Loading, Notice, PlayerCard } from "./components";
 import { ScopeControls } from "./views/ScopeControls";
@@ -53,13 +55,24 @@ const viewTitles = {
   team: "Team games",
 };
 const viewDescriptions = {
-  experiment: "Find what happens when the right players share the floor.",
+  experiment:
+    "Select players, then switch each one on or off the court to compare team performance.",
   viewer: "Every observed unit. One place to find the combinations that work.",
   compare: "Two units, the same lens. Put their performance in perspective.",
   team: "Review recent results and analyze one game or a group of games.",
 };
 
 export default function App() {
+  const { screen, running, message } = useStartup();
+  if (screen) return screen;
+  return (
+    <Refreshing.Provider value={running}>
+      <Workspace updateMessage={message} />
+    </Refreshing.Provider>
+  );
+}
+
+function Workspace({ updateMessage }: { updateMessage: string | null }) {
   const [view, setView] = useState<View>(
     (["experiment", "viewer", "compare", "team"].includes(
       params.get("view") || "",
@@ -68,16 +81,24 @@ export default function App() {
       : "experiment") as View,
   );
   const [scope, setScope] = useState<Scope>(initialScope),
-    [team, setTeam] = useState(Number(params.get("team")) || 1610612738),
-    [selected, setSelected] = useState<number[]>(
-      parseIds(params.get("players")),
-    );
+    [team, setTeam] = useState(Number(params.get("team")) || 1610612738);
   const [rightTeam, setRightTeam] = useState(
-      Number(params.get("right_team")) || 1610612752,
-    ),
-    [right, setRight] = useState<number[]>(
-      parseIds(params.get("right_players")),
-    );
+    Number(params.get("right_team")) || 1610612752,
+  );
+  const leftLineup = useLineup(
+    parseIds(params.get("players")),
+    parseIds(params.get("without")),
+  );
+  const rightLineup = useLineup(
+    parseIds(params.get("right_players")),
+    parseIds(params.get("right_without")),
+  );
+  const { players: selected, select: setSelected, without } = leftLineup;
+  const {
+    players: right,
+    select: setRight,
+    without: rightWithout,
+  } = rightLineup;
   const [profile, setProfile] = useState<{ id: number; teamId: number } | null>(
       null,
     ),
@@ -123,6 +144,8 @@ export default function App() {
         view,
         team,
         players: selected.join(","),
+        without: without.join(","),
+        right_without: rightWithout.join(","),
         right_team: rightTeam,
         right_players: right.join(","),
         min_poss: minimum,
@@ -138,16 +161,29 @@ export default function App() {
       "view",
       "team",
       "players",
+      "without",
+      "right_without",
       "right_team",
       "right_players",
       "min_poss",
     ].forEach((k) => p.delete(k));
     state.forEach((v, k) => p.set(k, v));
     window.history.replaceState(null, "", `?${p}`);
-  }, [scope, view, team, selected, rightTeam, right, minimum]);
+  }, [
+    scope,
+    view,
+    team,
+    selected,
+    without,
+    rightTeam,
+    right,
+    rightWithout,
+    minimum,
+  ]);
   const choose = (u: Unit) => {
     setTeam(u.team_id);
     setSelected(u.player_ids);
+    leftLineup.setWithout([]);
     setView("experiment");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -244,6 +280,11 @@ export default function App() {
               : "Local NBA workspace"}
           </span>
         </div>
+        {updateMessage && (
+          <div className="startup-note" role="status">
+            {updateMessage}
+          </div>
+        )}
         <header className="page-heading">
           <div>
             <h1>{viewTitles[view]}</h1>
@@ -258,7 +299,11 @@ export default function App() {
             <span>{shared ? "Link copied" : "Share analysis"}</span>
           </button>
         </header>
-        <ScopeControls scope={scope} onChange={changeScope} meta={meta.data} />
+        <ScopeControls
+          scope={scope}
+          onChange={changeScope}
+          meta={meta.data}
+        />
         {meta.error && <Notice error={meta.error} retry={meta.retry} />}
         {coverage && !coverage.complete && (
           <div className="coverage-banner">
@@ -297,8 +342,7 @@ export default function App() {
               setSelected([]);
               changeScope({ ...scope, game_ids: "" });
             }}
-            selected={selected}
-            onSelect={setSelected}
+            lineup={leftLineup}
             onProfile={openProfile}
             minimum={minimum}
             onMinimum={setMinimum}
@@ -338,12 +382,10 @@ export default function App() {
             teams={teams.data}
             leftTeam={team}
             setLeftTeam={setTeam}
-            left={selected}
-            setLeft={setSelected}
+            left={leftLineup}
             rightTeam={rightTeam}
             setRightTeam={setRightTeam}
-            right={right}
-            setRight={setRight}
+            right={rightLineup}
             onProfile={openProfile}
           />
         )}
@@ -416,17 +458,18 @@ export default function App() {
               <div>
                 <h3>Observed, not predicted</h3>
                 <p>
-                  One to four selected players include every lineup containing
-                  all of them. Five selected players match an exact lineup.
-                  Results describe team performance during those minutes.
+                  WOWY uses every team lineup with all WITH players on the court
+                  and all WITHOUT players off. Games missed by a WITHOUT player
+                  also count. All five WITH selections match one exact lineup.
                 </p>
                 <h3>Ratings & shooting</h3>
                 <p>
                   Offensive and defensive ratings are points per 100
                   corresponding possessions. Net rating is their difference.
                   eFG% accounts for the extra value of threes. Shots use
-                  event-time lineups. Lineup shot charts show attempts by the
-                  selected players. Possession counts follow pbpstats attribution.
+                  event-time lineups. Charts show shots by the WITH players in
+                  matching minutes, or all team shots if everyone is set to
+                  WITHOUT. Possession counts follow pbpstats attribution.
                 </p>
                 <h3>Six lineup factors</h3>
                 <p>
@@ -445,10 +488,11 @@ export default function App() {
                 <h3>A fair comparison pool</h3>
                 <p>
                   Percentiles compare the same season, season type, dates, game
-                  period, selected games and unit size. Both offensive and
-                  defensive samples must meet the selected threshold. Higher
-                  percentiles always mean better performance, including defense
-                  and turnover rate. Ties use midranks.
+                  period, selected games and unit size. WOWY keeps the same
+                  on-court peer group for the number of selected cards. Both
+                  offensive and defensive samples must meet the selected
+                  threshold. Higher percentiles always mean better performance,
+                  including defense and turnover rate. Ties use midranks.
                 </p>
                 <h3>Daily updates</h3>
                 <p>

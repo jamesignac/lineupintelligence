@@ -1,22 +1,28 @@
 :root {
-  font-family: "DM Sans", sans-serif;
+  --body: "Space Grotesk Variable", Arial, sans-serif;
+  --headline: "Fugaz One", Impact, sans-serif;
+  --display: "Saira Condensed", "Arial Narrow", sans-serif;
+  --numbers: var(--body);
+  --player-name: 700 18px/1.15 var(--display);
+  --stat-label: 700 16px/1.2 var(--display);
+  --column-label: 700 15px/1.2 var(--display);
+  font-family: var(--body);
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
   background: var(--paper);
-  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
-  --numbers: ui-monospace, "Courier New", monospace;
-  --paper: #f4ebd9;
-  --surface: #fffdf6;
-  --gold: #ffcd62;
-  --lavender: #e5dcfa;
-  --mint: #c8ebd8;
+  --paper: #eff4fa;
+  --surface: #ffffff;
+  --accent: #ff814f;
+  --powder: #a9d4fa;
+  --highlight: #d4e7f7;
   --shadow: 4px 4px 0 var(--ink);
   font-synthesis: none;
   font-optical-sizing: auto;
-  --ink: #231832;
-  --muted: #61556a;
-  --line: #c9b9ce;
-  --green: #402568;
-  --soft: #f1eafa;
+  --ink: #102a49;
+  --muted: #425c74;
+  --line: #bdcfe0;
+  --interactive: #174883;
+  --soft: #e5f1fc;
   --made: #127358;
   --missed: #c04647;
   font-size: 14px;
@@ -27,7 +33,7 @@
 }
 body {
   margin: 0;
-  background-image: radial-gradient(#47315518 1px, transparent 1px);
+  background-image: radial-gradient(#102a4916 1px, transparent 1px);
   background-size: 12px 12px;
 }
 button,
@@ -57,15 +63,11 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--interactive);
   outline-offset: 3px;
 }
 input {
-  caret-color: var(--green);
-}
-::selection {
-  background: #c5dccb;
-  color: #183a28;
+  caret-color: var(--interactive);
 }
 a {
   color: inherit;
@@ -86,15 +88,6 @@ h1 {
   line-height: 1.2;
   font-weight: 600;
   text-wrap: balance;
-}
-h2 {
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-h3 {
-  font-size: 14px;
-  font-weight: 600;
 }
 p {
   color: var(--muted);
@@ -122,7 +115,7 @@ select {
   cursor: pointer;
 }
 input::placeholder {
-  color: #6c776e;
+  color: var(--muted);
 }
 input[type="number"] {
   width: 100px;
@@ -158,15 +151,15 @@ label {
   align-items: center;
   gap: 12px;
   text-decoration: none;
-  font: 900 36px/.78 var(--display);
-  letter-spacing: .025em;
+  font: 400 33px/.84 var(--headline);
+  letter-spacing: -.02em;
   text-transform: uppercase;
 }
 .brand-light {
   display: block;
   margin-top: 6px;
   font: 700 14px/1 var(--display);
-  letter-spacing: .18em;
+  letter-spacing: .225em;
 }
 .brand-symbol {
   display: flex;
@@ -179,7 +172,7 @@ label {
   border: 2px solid var(--ink);
   box-shadow: 3px 3px 0 var(--ink);
   border-radius: 50%;
-  background: var(--gold);
+  background: var(--accent);
 }
 .brand-symbol span {
   width: 5px;
@@ -206,10 +199,10 @@ label {
   font: 700 17px/1 var(--display);
 }
 .masthead nav button:hover {
-  background: var(--lavender);
+  background: var(--powder);
 }
 .masthead nav button.active {
-  background: var(--gold);
+  background: var(--accent);
 }
 .mobile-menu {
   display: none !important;
@@ -231,7 +224,7 @@ label {
 }
 .breadcrumb-divider {
   padding: 0 12px;
-  color: #849182;
+  color: var(--muted);
 }
 .dataset-status {
   display: flex;
@@ -242,7 +235,7 @@ label {
   display: inline-block;
   width: 6px;
   height: 6px;
-  background: #39734c;
+  background: var(--interactive);
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -268,20 +261,20 @@ label {
   gap: 8px;
   padding: 0 14px;
   background: white;
-  border: 1px solid #d7dfd3;
+  border: 1px solid var(--line);
   border-radius: 6px;
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
 }
 .button:hover {
-  background: #eff2eb;
+  background: var(--soft);
 }
 .button.subtle {
   background: transparent;
 }
 .share-button {
-  box-shadow: 0 2px 3px #20292105;
+  box-shadow: 0 2px 3px #102a4905;
 }
 .scope-bar {
   background: #fff;
@@ -301,15 +294,19 @@ label {
 }
 .scope-main label {
   gap: 2px;
+  min-width: 0;
 }
-.scope-main select {
-  border: 0;
-  padding: 0 22px 0 0;
-  height: 28px;
-  background: #fff;
+.scope-main .retro-trigger {
+  height: 36px;
+  gap: 6px;
+  padding-inline: 8px;
   font-size: 13px;
-  font-weight: 500;
-  max-width: 200px;
+}
+.scope-main label:nth-of-type(2) {
+  min-width: 144px;
+}
+.scope-main label:last-child {
+  min-width: 112px;
 }
 .league-control {
   display: flex;
@@ -322,9 +319,9 @@ label {
   height: 40px;
 }
 .league-mark {
-  background: #edf0e9;
-  border: 1px solid #dce2d5;
-  color: #354c38;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  color: var(--ink);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -350,12 +347,13 @@ label {
   gap: 8px;
   align-items: center;
   font-size: 11px;
-  color: #6c5a37;
+  color: var(--muted);
   padding: 10px 0 0;
 }
 .view-toolbar {
   padding: 24px 0 20px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -366,10 +364,10 @@ label {
   align-items: center;
   gap: 12px;
 }
-.team-select > select {
+.team-select > .team-trigger {
   min-width: 230px;
 }
-.threshold select {
+.threshold .retro-trigger {
   height: 36px;
   font-size: 12px;
 }
@@ -422,7 +420,7 @@ label {
   gap: 8px;
   padding: 0 10px;
   height: 38px;
-  background: #fafbf8;
+  background: var(--paper);
 }
 .search-input input {
   border: 0;
@@ -440,7 +438,7 @@ label {
   max-height: 650px;
   overflow: auto;
   scrollbar-width: thin;
-  scrollbar-color: #becabd transparent;
+  scrollbar-color: var(--line) transparent;
 }
 .roster-row {
   display: flex;
@@ -459,7 +457,7 @@ label {
   text-align: left;
 }
 .check-box {
-  border: 1px solid #bdc7b8;
+  border: 1px solid var(--muted);
   border-radius: 3px;
   width: 14px;
   height: 14px;
@@ -470,8 +468,8 @@ label {
   background: #fff;
 }
 .selected .check-box {
-  background: var(--green);
-  border-color: var(--green);
+  background: var(--interactive);
+  border-color: var(--interactive);
   color: #fff;
 }
 .player-avatar {
@@ -480,22 +478,16 @@ label {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #edece5;
+  background: var(--soft);
   border-radius: 5px;
   font-size: 10px;
   font-weight: 600;
-  color: #69705d;
+  color: var(--ink);
   flex-shrink: 0;
-}
-.roster-name {
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.3;
 }
 .roster-name small {
   display: block;
-  font-size: 10px;
-  font-weight: 400;
+  font: 500 11px/1.25 var(--body);
   color: var(--muted);
   margin-top: 5px;
 }
@@ -508,7 +500,7 @@ label {
   border-radius: 5px;
 }
 .icon-button:hover {
-  background: #edf1e9;
+  background: var(--soft);
 }
 .profile-link {
   width: 27px;
@@ -527,7 +519,7 @@ label {
   margin-top: 14px;
 }
 .text-button {
-  color: var(--green);
+  color: var(--interactive);
   display: inline-flex;
   gap: 5px;
   align-items: center;
@@ -555,12 +547,8 @@ label {
   align-items: flex-start;
   gap: 16px;
 }
-.unit-heading h2 {
-  font-size: 18px;
-}
 .unit-heading h2 > span {
-  font-size: 13px;
-  font-weight: 400;
+  font: 500 12px/1.25 var(--body);
   margin-left: 8px;
   color: var(--muted);
 }
@@ -574,13 +562,12 @@ label {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: #f0f3ed;
-  border: 1px solid #e3e8df;
+  background: var(--highlight);
+  border: 1px solid var(--line);
   border-radius: 4px;
   white-space: nowrap;
 }
 .selected-chip button:first-child {
-  font-size: 11px;
   padding: 4px 2px 4px 7px;
 }
 .selected-chip button:first-child:hover {
@@ -664,8 +651,8 @@ label {
   font-size: 10px;
   line-height: 1.25;
   font-weight: 500;
-  color: #536250;
-  background: #eff2eb;
+  color: var(--muted);
+  background: var(--soft);
   border-radius: 3px;
   gap: 2px;
   white-space: nowrap;
@@ -682,7 +669,7 @@ label {
   background: #f7eade;
 }
 .rank-empty {
-  color: #74806f;
+  color: var(--muted);
   background: transparent;
 }
 .sample-note {
@@ -701,22 +688,128 @@ label {
 }
 .shot-panel {
   min-width: 0;
+  container-type: inline-size;
 }
 .shot-panel .section-heading {
   align-items: flex-start;
 }
-.shot-panel h2 {
-  font-size: 14px;
-}
 .shot-panel .section-heading p {
-  font-size: 10px;
   margin-top: 5px;
   font-variant-numeric: tabular-nums;
+}
+.shot-rates {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 12px 0 0;
+  border-block: 1px solid var(--line);
+  background: var(--paper);
+}
+.shot-rates > div {
+  padding: 8px 12px;
+}
+.shot-rates > div + div {
+  border-left: 1px dashed var(--line);
+}
+.shot-rates dt {
+  font: 700 15px/1 var(--display);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.shot-rates dd {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 5px 0 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.shot-rates strong {
+  color: var(--ink);
+  font: 700 21px/1.1 var(--numbers);
+}
+.shot-rates span {
+  white-space: nowrap;
+}
+@container (max-width: 460px) {
+  .shot-rates:has(> :nth-child(4)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 8px;
+  }
+  .shot-rates dd {
+    flex-direction: column;
+  }
+}
+@container (max-width: 360px) {
+  .shot-rates > div {
+    padding: 8px 5px;
+  }
+  .shot-rates dt {
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+  .shot-rates strong {
+    font-size: 17px;
+  }
+  .shot-rates span {
+    white-space: normal;
+    font-size: 11px;
+  }
+}
+.shot-filters {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0;
+}
+.shot-panel .segmented button:first-of-type {
+  transform-origin: left center;
+}
+.shot-panel .segmented button:last-child {
+  transform-origin: right center;
+}
+.app-shell .shot-filters .segmented {
+  display: grid;
+  grid-template-columns: 52px 1fr 1.25fr 1.6fr 1.4fr;
+  gap: 6px;
+  align-items: center;
+}
+.app-shell .shot-filters .segmented:first-child {
+  grid-template-columns: 52px 1fr 1.6fr 1.6fr;
+}
+.shot-filters .segmented > span {
+  font: 700 15px/1 var(--display);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.app-shell .shot-filters .segmented button {
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 2px;
+  color: var(--ink);
+}
+@media (max-width: 640px) {
+  .app-shell .shot-filters .segmented button {
+    min-height: 44px;
+  }
+}
+@container (max-width: 340px) {
+  .app-shell .shot-filters .segmented {
+    grid-template-columns: .8fr 1fr 1.45fr 1.15fr;
+  }
+  .app-shell .shot-filters .segmented:first-child {
+    grid-template-columns: .8fr 1.4fr 1.4fr;
+  }
+  .shot-filters .segmented > span {
+    grid-column: 1 / -1;
+  }
 }
 .segmented {
   display: flex;
   border: 1px solid var(--line);
-  background: #f4f5f0;
+  background: var(--paper);
   border-radius: 5px;
   padding: 2px;
   flex-shrink: 0;
@@ -730,7 +823,7 @@ label {
 .segmented button.active {
   background: white;
   color: var(--ink);
-  box-shadow: 0 1px 3px #20292110;
+  box-shadow: 0 1px 3px #102a4910;
 }
 .court-wrap {
   margin-top: 12px;
@@ -760,6 +853,17 @@ label {
 .missed {
   fill: var(--missed);
 }
+.shot-points path,
+.chart-legend path {
+  fill-rule: evenodd;
+}
+.shot-points path {
+  stroke: #fff6de;
+  stroke-width: 1.4;
+  paint-order: stroke;
+  opacity: .9;
+  pointer-events: bounding-box;
+}
 .chart-footer {
   display: flex;
   align-items: center;
@@ -771,38 +875,14 @@ label {
 }
 .chart-legend {
   display: flex;
-  gap: 12px;
+  gap: 16px;
+  color: var(--ink);
+  font: var(--column-label);
 }
 .chart-legend span {
   display: flex;
   align-items: center;
   gap: 5px;
-}
-.chart-legend i {
-  display: inline-block;
-  height: 6px;
-  width: 6px;
-  border-radius: 50%;
-}
-.made-dot {
-  background: var(--made);
-}
-.missed-dot {
-  background: var(--missed);
-}
-.inline-select {
-  flex-direction: row;
-  gap: 4px;
-  align-items: center;
-  font-size: 10px;
-}
-.inline-select select {
-  font-size: 10px;
-  height: 28px;
-  padding: 0 3px;
-  border: 0;
-  background: transparent;
-  max-width: 110px;
 }
 .chart-note {
   font-size: 10px;
@@ -812,16 +892,12 @@ label {
   padding-left: 24px;
   border-left: 1px solid var(--line);
 }
-.shooting-splits > h2 {
-  font-size: 14px;
-}
 .shooting-splits > p {
-  font-size: 11px;
   margin-top: 5px;
 }
 .split-table {
   margin-top: 20px;
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .split-head,
@@ -831,26 +907,25 @@ label {
   gap: 10px;
   align-items: center;
   padding: 12px 0;
-  border-bottom: 1px solid #edf0e8;
+  border-bottom: 1px solid var(--soft);
 }
 .split-head {
   padding-top: 0;
-  font-size: 10px;
   color: var(--muted);
 }
 .split-head span:not(:first-child),
 .split-row > :not(:first-child) {
   text-align: right;
 }
-.split-row > strong {
-  font-weight: 500;
+.split-row > strong,
+.detail-list dd {
+  font-weight: 700;
 }
 .shooting-splits h3 {
   margin-top: 26px;
-  font-size: 12px;
 }
 .detail-list {
-  font-size: 11px;
+  font-size: 12px;
   margin: 8px 0 0;
   font-variant-numeric: tabular-nums;
 }
@@ -875,14 +950,12 @@ dd {
   color: var(--muted);
 }
 .method-note p {
-  font-size: 10px;
   line-height: 1.7;
 }
 .related > .section-heading {
   padding: 20px 24px;
 }
 .related .section-heading p {
-  font-size: 11px;
   margin-top: 5px;
 }
 .related .section-heading > svg {
@@ -891,22 +964,20 @@ dd {
 .table-scroll {
   overflow-x: auto;
   scrollbar-width: thin;
-  scrollbar-color: #c2cbbc #f8faf4;
+  scrollbar-color: var(--line) var(--paper);
 }
 .lineup-table {
   border-collapse: collapse;
   width: 100%;
   text-align: right;
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .lineup-table thead {
-  background: #f7f8f3;
+  background: var(--paper);
 }
 .lineup-table th {
-  font-size: 10px;
-  font-weight: 500;
   color: var(--muted);
   padding: 12px 12px;
   border-top: 1px solid var(--line);
@@ -929,7 +1000,7 @@ dd {
 }
 .lineup-table td {
   padding: 16px 12px;
-  border-bottom: 1px solid #edf0e8;
+  border-bottom: 1px solid var(--soft);
 }
 .lineup-table td:first-child {
   text-align: left;
@@ -943,7 +1014,7 @@ dd {
   border-bottom: 0;
 }
 .lineup-table tbody tr:hover {
-  background: #fafbf7;
+  background: var(--soft);
 }
 .table-lineup {
   display: flex;
@@ -951,29 +1022,27 @@ dd {
   gap: 12px;
 }
 .team-token {
-  font-size: 9px;
-  font-weight: 600;
+  font: 900 13px/1 var(--display);
+  padding: 0;
   letter-spacing: 0.015em;
-  background: #edf2e8;
-  color: #456141;
-  border: 1px solid #dce5d5;
+  background: var(--soft);
+  color: var(--ink);
+  border: 1px solid var(--line);
   border-radius: 4px;
   width: 34px;
   height: 32px;
   flex-shrink: 0;
 }
 .team-token:hover {
-  background: #d9e7d1;
+  background: var(--highlight);
 }
 .lineup-names {
   max-width: 300px;
   white-space: normal;
   line-height: 1.65;
-  font-size: 11px;
   min-width: 150px;
 }
 .lineup-names button {
-  font-size: inherit;
   padding: 0;
   text-align: left;
 }
@@ -981,8 +1050,7 @@ dd {
   display: flex;
   align-items: center;
   gap: 3px;
-  font-size: 9px;
-  color: var(--green);
+  color: var(--interactive);
   margin-top: 4px;
 }
 .viewer {
@@ -1020,10 +1088,11 @@ dd {
   align-items: center;
   gap: 8px;
 }
-.metric-filter select {
+.metric-filter .retro-trigger {
   font-size: 12px;
   height: 38px;
-  max-width: 150px;
+  width: 152px;
+  flex-shrink: 1;
 }
 .metric-filter input {
   width: 72px;
@@ -1072,7 +1141,7 @@ dd {
   padding: 24px;
   margin-top: 24px;
 }
-.compare-builder .section-heading select {
+.compare-builder .section-heading .team-trigger {
   font-size: 12px;
   height: 34px;
 }
@@ -1086,7 +1155,6 @@ dd {
   border: 1px solid var(--line);
   border-radius: 5px;
   padding: 8px 10px;
-  font-size: 11px;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -1094,11 +1162,11 @@ dd {
 }
 .compare-pick.active {
   background: var(--soft);
-  border-color: #b9cbb7;
-  color: var(--green);
+  border-color: var(--line);
+  color: var(--interactive);
 }
 .compare-pick:hover {
-  background: #f2f5ed;
+  background: var(--soft);
 }
 .compare-builder > p {
   font-size: 11px;
@@ -1109,13 +1177,10 @@ dd {
   flex-wrap: wrap;
   margin-top: 14px;
 }
-.compare-profile-links .text-button {
-  font-size: 10px;
-}
 .versus {
   align-self: center;
   justify-self: center;
-  color: #83907c;
+  color: var(--muted);
 }
 .comparison {
   margin-top: 20px;
@@ -1126,7 +1191,6 @@ dd {
 }
 .comparison-title p {
   margin-top: 6px;
-  font-size: 11px;
 }
 .compare-table {
   border-collapse: collapse;
@@ -1135,14 +1199,12 @@ dd {
   font-size: 12px;
 }
 .compare-table thead th {
-  background: #f7f8f2;
+  background: var(--soft);
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  font-size: 11px;
   padding: 14px 24px;
   text-align: right;
   color: var(--muted);
-  font-weight: 500;
 }
 .compare-table th:first-child {
   text-align: left;
@@ -1155,7 +1217,7 @@ dd {
 .compare-table td,
 .compare-table tbody th {
   padding: 14px 24px;
-  border-bottom: 1px solid #edf0e8;
+  border-bottom: 1px solid var(--soft);
 }
 .compare-table td {
   text-align: right;
@@ -1170,8 +1232,8 @@ dd {
   margin-left: 14px;
 }
 .comparison-best {
-  color: var(--green);
-  background: #f6f9f1;
+  color: var(--interactive);
+  background: var(--soft);
 }
 .compare-charts {
   display: grid;
@@ -1246,7 +1308,6 @@ dd {
   color: var(--muted);
 }
 .empty h3 {
-  font-size: 17px;
   color: var(--ink);
 }
 .empty p {
@@ -1257,9 +1318,6 @@ dd {
 .picker .empty {
   padding: 24px 12px;
   min-height: 200px;
-}
-.picker .empty h3 {
-  font-size: 14px;
 }
 .picker .empty p {
   font-size: 12px;
@@ -1277,8 +1335,8 @@ dd {
 .loader {
   height: 15px;
   width: 15px;
-  border: 2px solid #d3ddcb;
-  border-top-color: var(--green);
+  border: 2px solid var(--line);
+  border-top-color: var(--interactive);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -1302,10 +1360,10 @@ dd {
   background: #fff;
   color: var(--ink);
   max-height: 90vh;
-  box-shadow: 0 20px 70px #10291830;
+  box-shadow: 0 20px 70px #102a4930;
 }
 .player-dialog::backdrop {
-  background: #13241666;
+  background: #102a4966;
 }
 .dialog-inner {
   padding: 32px;
@@ -1325,19 +1383,15 @@ dd {
 .profile-monogram {
   width: 64px;
   height: 72px;
-  background: #e5edde;
+  background: var(--highlight);
   border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 24px;
   font-weight: 500;
-  color: var(--green);
+  color: var(--interactive);
   flex-shrink: 0;
-}
-.profile-header h2 {
-  font-size: 25px;
-  line-height: 1.2;
 }
 .profile-header p {
   font-size: 12px;
@@ -1359,7 +1413,6 @@ dd {
   font-variant-numeric: tabular-nums;
 }
 .profile-stats dt {
-  font-size: 10px;
   color: var(--muted);
 }
 .profile-stats dd {
@@ -1373,7 +1426,7 @@ dd {
   position: fixed;
   top: -100px;
   left: 230px;
-  background: var(--green);
+  background: var(--interactive);
   color: white;
   padding: 12px 20px;
   z-index: 100;
@@ -1405,6 +1458,27 @@ dd {
   }
   .court {
     max-height: 470px;
+  }
+}
+/* Keep the name column wide enough for long surnames in the narrow sidebar. */
+@media (min-width: 641px) and (max-width: 1250px) {
+  .roster-select {
+    display: grid;
+    grid-template-columns: 32px 1fr;
+    gap: 4px 6px;
+    padding: 7px 5px;
+  }
+  .roster-select .player-avatar {
+    grid-area: 1 / 1;
+    width: 32px;
+    height: 30px;
+  }
+  .roster-select .check-box {
+    grid-area: 2 / 1;
+    justify-self: center;
+  }
+  .roster-name {
+    grid-area: 1 / 2 / 3;
   }
 }
 @media (max-width: 1250px) {
@@ -1498,7 +1572,7 @@ dd {
   .scope-main {
     gap: 20px;
   }
-  .scope-main select {
+  .scope-main .retro-trigger {
     font-size: 12px;
   }
   .scope-main label {
@@ -1554,9 +1628,6 @@ dd {
   }
   .compare-builders {
     grid-template-columns: 1fr 40px 1fr;
-  }
-  .compare-builder .compare-pick {
-    font-size: 10px;
   }
   .table-context {
     flex-wrap: wrap;
@@ -1634,7 +1705,7 @@ dd {
   .scope-main {
     width: 100%;
     display: grid;
-    grid-template-columns: 1fr 1.4fr;
+    grid-template-columns: minmax(132px, 1fr) minmax(0, 1fr);
     gap: 14px 12px;
     align-items: start;
   }
@@ -1644,7 +1715,11 @@ dd {
     height: 42px;
     gap: 8px;
   }
-  .scope-main select {
+  .scope-main label:nth-of-type(2),
+  .scope-main label:last-child {
+    min-width: 0;
+  }
+  .scope-main .retro-trigger {
     max-width: 100%;
     width: 100%;
     height: 28px;
@@ -1680,7 +1755,6 @@ dd {
     margin-top: 3px;
   }
   .view-toolbar {
-    flex-wrap: wrap;
     gap: 12px;
     padding: 20px 0 16px;
   }
@@ -1692,7 +1766,7 @@ dd {
   .team-select {
     width: 100%;
   }
-  .team-select select {
+  .team-select .team-trigger {
     flex: 1;
     min-width: 0;
     height: 40px;
@@ -1702,7 +1776,7 @@ dd {
     width: 100%;
     justify-content: space-between;
   }
-  .threshold select {
+  .threshold .retro-trigger {
     height: 32px;
     font-size: 11px;
   }
@@ -1743,11 +1817,7 @@ dd {
   .player-avatar {
     display: none;
   }
-  .roster-name {
-    font-size: 11px;
-  }
   .roster-name small {
-    font-size: 9px;
     margin-top: 3px;
   }
   .profile-link {
@@ -1765,12 +1835,6 @@ dd {
   .analysis-heading {
     gap: 12px;
     padding: 20px 16px;
-  }
-  .unit-heading h2 {
-    font-size: 17px;
-  }
-  .selected-chip button:first-child {
-    font-size: 10px;
   }
   .unit-sample > strong {
     font-size: 16px;
@@ -1826,23 +1890,8 @@ dd {
   .court {
     max-height: none;
   }
-  .shot-panel h2 {
-    font-size: 14px;
-  }
   .detail-list {
     grid-template-columns: 1fr;
-  }
-  .shooting-splits .split-table {
-    font-size: 12px;
-  }
-  .method-note p {
-    font-size: 11px;
-  }
-  .related h2 {
-    font-size: 14px;
-  }
-  .related .section-heading p {
-    font-size: 10px;
   }
   .lineup-table th:first-child {
     min-width: 220px;
@@ -1869,7 +1918,9 @@ dd {
   .viewer-filter-row label {
     min-width: 0;
   }
-  .viewer-filter-row select {
+  .viewer-filter-row .retro-trigger {
+    padding-inline: 7px;
+    gap: 4px;
     width: 100%;
     font-size: 11px;
   }
@@ -1913,9 +1964,6 @@ dd {
     align-self: center;
     transform: rotate(90deg);
   }
-  .compare-builder .section-heading h2 {
-    font-size: 15px;
-  }
   .compare-player-grid {
     margin: 14px 0 10px;
     gap: 6px;
@@ -1930,12 +1978,10 @@ dd {
     padding: 20px 16px;
   }
   .comparison-title p {
-    font-size: 10px;
     line-height: 1.7;
   }
   .compare-table thead th {
     padding: 12px 10px;
-    font-size: 10px;
   }
   .compare-table td,
   .compare-table tbody th {
@@ -1982,9 +2028,6 @@ dd {
     height: 58px;
     font-size: 20px;
   }
-  .profile-header h2 {
-    font-size: 21px;
-  }
   .profile-header p {
     font-size: 10px;
   }
@@ -1996,9 +2039,6 @@ dd {
   }
   .empty {
     padding: 40px 20px;
-  }
-  .empty h3 {
-    font-size: 15px;
   }
   .empty p {
     font-size: 12px;
@@ -2026,7 +2066,7 @@ dd {
     margin-left: auto;
     min-height: 44px;
     padding: 0 4px;
-    font-size: 12px;
+    font: 700 15px/1.2 var(--display);
   }
   .picker .section-heading {
     gap: 8px;
@@ -2040,6 +2080,7 @@ dd {
   }
   .picker .count {
     font-size: 11px;
+    white-space: nowrap;
   }
   button.mobile-menu,
   .share-button,
@@ -2058,7 +2099,6 @@ dd {
   }
   .selected-chip button:first-child {
     padding: 8px;
-    font-size: 11px;
   }
   .selected-chip button:last-child {
     min-width: 44px;
@@ -2070,12 +2110,6 @@ dd {
   }
   .roster-select {
     min-height: 44px;
-  }
-  .roster-name {
-    font-size: 12px;
-  }
-  .roster-name small {
-    font-size: 11px;
   }
   .roster-row {
     min-height: 60px;
@@ -2095,16 +2129,15 @@ dd {
   .compare-pick,
   .viewer-tools .button {
     min-height: 44px;
-    font-size: 12px;
   }
   .segmented button {
     min-width: 52px;
   }
-  .scope-main select,
-  .threshold select,
-  .team-select select,
-  .date-toggle,
-  .inline-select select {
+  .scope-main .retro-trigger,
+  .viewer-filter-row .retro-trigger,
+  .threshold .retro-trigger,
+  .team-select .team-trigger,
+  .date-toggle {
     min-height: 44px;
   }
   .date-toggle {
@@ -2121,16 +2154,6 @@ dd {
   .chart-legend {
     min-height: 44px;
     align-items: center;
-    font-size: 11px;
-  }
-  .inline-select {
-    font-size: 11px;
-  }
-  .inline-select select {
-    font-size: 11px;
-  }
-  .shot-panel .section-heading p {
-    font-size: 11px;
   }
   .court-caption {
     font-size: 10px;
@@ -2140,8 +2163,6 @@ dd {
     line-height: 1.7;
   }
   .chart-note,
-  .method-note p,
-  .related .section-heading p,
   .profile-scope,
   .profile-header p {
     font-size: 11px;
@@ -2167,23 +2188,13 @@ dd {
   .lineup-table {
     font-size: 12px;
   }
-  .lineup-table th {
-    font-size: 11px;
-  }
-  .lineup-names {
-    font-size: 12px;
-  }
   .lineup-names button {
     min-height: 44px;
-  }
-  .lineup-names .analyze-link {
-    font-size: 11px;
   }
   .lineup-table th button {
     min-height: 44px;
   }
   .table-context > span:last-child,
-  .comparison-title p,
   .coverage-banner,
   .page-footer,
   .page-footer .text-button {
@@ -2192,18 +2203,11 @@ dd {
   .compare-player-grid {
     gap: 8px;
   }
-  .compare-builder .compare-pick {
-    font-size: 12px;
-  }
   .compare-profile-links .text-button {
     min-height: 44px;
-    font-size: 11px;
   }
   .page-footer .text-button {
     min-height: 44px;
-  }
-  .profile-stats dt {
-    font-size: 11px;
   }
 }
 
@@ -2246,7 +2250,6 @@ dd {
 }
 .coverage-table th {
   color: var(--muted);
-  font-weight: 500;
 }
 .coverage-table td:nth-child(3),
 .coverage-table td:nth-child(4) {
@@ -2297,7 +2300,7 @@ dd {
   cursor: zoom-in;
 }
 .profile-photo:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--interactive);
   outline-offset: 4px;
 }
 .profile-header > div {
@@ -2327,22 +2330,26 @@ dd {
 .six-factors .metric-label {
   white-space: normal;
   flex-wrap: wrap;
-  font-size: 12px;
+}
+.six-factors .rank {
+  font-family: var(--body);
 }
 .metric-context {
   display: block;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   margin-top: 7px;
   line-height: 1.5;
 }
 .rebound-values {
-  display: flex;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(64px, max-content));
+  gap: 10px;
   margin-top: 8px;
+  container-type: inline-size;
 }
 .rebound-values strong {
-  font-size: 26px;
+  font-size: clamp(18px, 13cqi, 26px);
   font-weight: 500;
   letter-spacing: -0.035em;
   line-height: 1.2;
@@ -2363,11 +2370,15 @@ dd {
   font-size: 12px;
   color: var(--muted);
 }
+.additional-metrics summary,
+.lineup-names .analyze-link {
+  font: var(--column-label);
+}
 .additional-metrics summary {
   cursor: pointer;
   width: fit-content;
   padding: 4px 0;
-  color: var(--green);
+  color: var(--interactive);
 }
 .additional-metrics dl {
   display: flex;
@@ -2398,12 +2409,6 @@ dd {
   }
   .six-factors .metric-label .rank {
     margin-top: 0;
-  }
-  .rebound-values {
-    gap: 10px;
-  }
-  .rebound-values strong {
-    font-size: 23px;
   }
   .additional-metrics {
     margin-left: 16px;
@@ -2480,7 +2485,6 @@ dd {
 .team-games-panel > h2,
 .team-player-links h3 {
   margin: 0 0 6px;
-  font-size: 16px;
 }
 
 .team-games-panel > p {
@@ -2507,7 +2511,7 @@ dd {
   margin: 0;
   width: 16px;
   height: 16px;
-  accent-color: #345e47;
+  accent-color: var(--interactive);
 }
 
 .team-game-row time {
@@ -2530,7 +2534,6 @@ dd {
 }
 
 .team-metrics dt {
-  font-size: 11px;
   color: var(--muted);
 }
 
@@ -2564,7 +2567,7 @@ dd {
 
 /* Retro styling shared by the lineup, team, and player views. */
 ::selection {
-  background: var(--gold);
+  background: var(--accent);
   color: var(--ink);
 }
 
@@ -2573,32 +2576,49 @@ h2,
 h3 {
   font-family: var(--display);
   font-weight: 700;
-  letter-spacing: .01em;
-  line-height: 1.05;
+  letter-spacing: .005em;
+  line-height: 1.15;
 }
 
 .page-heading h1 {
-  font-size: clamp(45px, 7vw, 96px);
-  line-height: .93;
-  font-weight: 900;
+  font: 400 clamp(38px, 6.25vw, 94px)/1.04 var(--headline);
   text-transform: uppercase;
-  letter-spacing: -.015em;
+  letter-spacing: -.035em;
+  text-shadow: .025em .03em var(--powder), .052em .06em var(--accent);
 }
 
 .page-heading {
   padding-block: 32px 27px;
 }
 
-h2,
-.unit-heading h2,
-.shot-panel h2,
-.team-games-panel > h2 {
-  font-size: 25px;
+h2 {
+  font-size: clamp(18px, 5.8vw, 24px);
 }
 
-h3,
-.team-player-links h3 {
-  font-size: 19px;
+h3 {
+  font-size: clamp(16px, 4.8vw, 19px);
+}
+
+.shot-panel .section-heading p,
+.shooting-splits > p,
+.related .section-heading p,
+.comparison-title p,
+.method-note p {
+  font-size: 12px;
+}
+
+.split-head,
+.lineup-table th,
+.compare-table thead th,
+.coverage-table th {
+  font: var(--column-label);
+}
+
+.team-metrics dt,
+.profile-stats dt,
+.additional-metrics dt,
+.six-factors .metric-label {
+  font: var(--stat-label);
 }
 
 .topbar {
@@ -2616,12 +2636,11 @@ h3,
 
 .status-dot {
   border-radius: 0;
-  background: var(--made);
 }
 
 .dataset-status {
   padding: 5px 8px;
-  background: var(--mint);
+  background: var(--highlight);
   border: 1px solid var(--ink);
   color: var(--ink);
 }
@@ -2636,7 +2655,9 @@ h3,
 }
 
 .scope-bar {
-  background: var(--lavender);
+  --line: #739bc1;
+  --muted: #304d69;
+  background: var(--powder);
 }
 
 .view-toolbar:has(.threshold) {
@@ -2661,36 +2682,29 @@ h3,
 
 .button:not(:disabled):hover,
 .mobile-menu.icon-button:hover {
-  background: var(--lavender);
+  background: var(--powder);
 }
 
 .share-button,
 .button.is-selected,
 .date-fields .button {
-  background: var(--gold);
+  background: var(--accent);
 }
 
 .league-mark,
 .count {
   border: 1px solid var(--ink);
   border-radius: 0;
-  background: var(--gold);
+  background: var(--accent);
   color: var(--ink);
 }
 
-.scope-main select,
 input,
 select,
-.inline-select select,
 .search-input {
   border: 1px solid var(--ink);
   border-radius: 0;
   background: var(--surface);
-}
-
-.scope-main select {
-  padding-inline: 7px;
-  min-height: 33px;
 }
 
 .search-input input {
@@ -2724,7 +2738,7 @@ select,
 
 .selected-chip,
 .compare-pick.active {
-  background: var(--mint);
+  background: var(--highlight);
 }
 
 .selected-chip,
@@ -2749,6 +2763,7 @@ select,
 .compare-table td > strong {
   font-family: var(--numbers);
   font-weight: 700;
+  letter-spacing: -.02em;
 }
 
 .team-metrics > div {
@@ -2757,7 +2772,7 @@ select,
 }
 
 .rank-high {
-  background: var(--mint);
+  background: #c8ebd8;
   color: #19543e;
 }
 
@@ -2801,7 +2816,7 @@ select,
 }
 
 .segmented button.active {
-  background: var(--gold);
+  background: var(--accent);
   box-shadow: none;
 }
 
@@ -2810,11 +2825,11 @@ select,
 }
 
 .team-game-row:has(:checked) {
-  background: var(--mint);
+  background: var(--highlight);
 }
 
 .team-game-row input {
-  accent-color: var(--green);
+  accent-color: var(--interactive);
 }
 
 .page-footer {
@@ -2827,7 +2842,7 @@ select,
   }
 
   .page-heading h1 {
-    font-size: clamp(34px, 10vw, 54px);
+    font-size: clamp(28px, 8.35vw, 52px);
   }
 
   .topbar {
@@ -2876,11 +2891,11 @@ select,
 }
 
 .app-shell :is(.share-button, .button.is-selected, .date-fields .button, .masthead nav button.active, .segmented button.active) {
-  background-color: var(--gold);
+  background-color: var(--accent);
 }
 
 .app-shell :is(.team-game-row:has(:checked)) {
-  background-color: var(--mint);
+  background-color: var(--highlight);
 }
 
 .app-shell :is(.text-button, .analyze-link, .lineup-table th button, summary) {
@@ -2898,6 +2913,7 @@ select,
 }
 
 .app-shell .skip-link {
+  color: var(--ink);
   padding: 8px 12px;
 }
 
@@ -2929,13 +2945,24 @@ select,
   gap: 7px;
 }
 
+/* All player cards use the same name treatment, including table and chart buttons. */
+.roster-name,
+.compare-pick,
+.lineup-player-cards .table-player,
+.team-player-links .button,
+.wowy-player button:first-child {
+  font: var(--player-name);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .lineup-player-cards .table-player {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 3px 7px 3px 3px;
   min-height: 35px;
-  line-height: 1.25;
+  max-width: 100%;
 }
 
 .lineup-names .analyze-link {
@@ -2973,24 +3000,24 @@ select,
 
 .app-shell :is(button, a[href], select, summary, .team-game-row):focus-visible,
 .app-shell .team-game-row:has(input:focus-visible) {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--interactive);
   outline-offset: 4px;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .app-shell :is(button, a[href], select, summary, .team-game-row):hover:not(:disabled) {
     z-index: 1;
-    background-color: var(--lavender);
+    background-color: var(--powder);
     box-shadow: var(--control-lift);
     transform: translateY(-1px) scale(1.035);
   }
 
   .app-shell :is(.masthead nav button.active, .share-button, .button.is-selected, .date-fields .button, .segmented button.active):hover:not(:disabled) {
-    background-color: #ffe294;
+    background-color: #ffa580;
   }
 
   .app-shell :is(.team-game-row:has(:checked)):hover:not(:disabled) {
-    background-color: #ddf6e9;
+    background-color: var(--soft);
   }
 
 }

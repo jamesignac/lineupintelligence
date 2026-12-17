@@ -1,3 +1,5 @@
+import { RetroSelect } from "../RetroSelect";
+import { TeamSelect } from "../TeamSelect";
 import { useEffect, useState } from "react";
 import { query, useApi } from "../api";
 import type { LineupPage, ProfileHandler, Scope, Team, Unit } from "../types";
@@ -10,6 +12,12 @@ import {
   Notice,
   Pager,
 } from "../components";
+
+const metrics = Object.entries(metricLabels).map(([value, label]) => ({
+  value,
+  label,
+}));
+
 export function Viewer({
   scope,
   teams,
@@ -80,42 +88,36 @@ export function Viewer({
       <div className="viewer-filter-row">
         <label>
           Unit size
-          <select
+          <RetroSelect
+            label="Unit size"
             value={size}
-            onChange={(e) => setSize(Number(e.target.value))}
-          >
-            {[1, 2, 3, 4, 5].map((n) => (
-              <option key={n} value={n}>
-                {n} {n === 1 ? "player" : "players"}
-              </option>
-            ))}
-          </select>
+            onChange={setSize}
+            options={[1, 2, 3, 4, 5].map((value) => ({
+              value,
+              label: `${value} ${value === 1 ? "player" : "players"}`,
+            }))}
+          />
         </label>
         <label>
           Team
-          <select value={team} onChange={(e) => setTeam(e.target.value)}>
-            <option value="">All teams</option>
-            {teams
-              .filter((t) => t.games || String(t.id) === team)
-              .map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-          </select>
+          <TeamSelect
+            allowAll
+            teams={teams.filter((t) => t.games || String(t.id) === team)}
+            value={Number(team)}
+            onChange={(id) => setTeam(id ? String(id) : "")}
+          />
         </label>
         <label>
           Minimum possessions
-          <select
+          <RetroSelect
+            label="Minimum possessions"
             value={minPoss}
-            onChange={(e) => setMinPoss(Number(e.target.value))}
-          >
-            {[0, 1, 10, 20, 50, 100, 250].map((n) => (
-              <option key={n} value={n}>
-                {n === 0 ? "All observed" : n}
-              </option>
-            ))}
-          </select>
+            onChange={setMinPoss}
+            options={[0, 1, 10, 20, 50, 100, 250].map((value) => ({
+              value,
+              label: value === 0 ? "All observed" : String(value),
+            }))}
+          />
         </label>
         <label>
           Minimum minutes
@@ -130,28 +132,25 @@ export function Viewer({
         </label>
         <label>
           Sort by
-          <select
-            aria-label="Sort lineups by"
+          <RetroSelect
+            label="Sort lineups by"
             value={sort}
-            onChange={(e) => setSort(e.target.value)}
-          >
-            {Object.entries(metricLabels).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
+            onChange={setSort}
+            options={metrics}
+          />
         </label>
         <label>
           Order
-          <select
-            aria-label="Lineup sort order"
+          <RetroSelect
+            label="Lineup sort order"
             value={direction}
-            onChange={(e) => setDirection(e.target.value)}
-          >
-            <option value="desc">Highest first</option>
-            <option value="asc">Lowest first</option>
-          </select>
+            onChange={setDirection}
+            alignRight
+            options={[
+              { value: "desc", label: "Highest first" },
+              { value: "asc", label: "Lowest first" },
+            ]}
+          />
         </label>
       </div>
       <div className="viewer-tools">
@@ -164,20 +163,12 @@ export function Viewer({
           />
         </label>
         <div className="metric-filter">
-          <label className="sr-only" htmlFor="metric-filter">
-            Filter metric
-          </label>
-          <select
-            id="metric-filter"
+          <RetroSelect
+            label="Filter metric"
             value={metric}
-            onChange={(e) => setMetric(e.target.value)}
-          >
-            {Object.entries(metricLabels).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
+            onChange={setMetric}
+            options={metrics}
+          />
           <span>≥</span>
           <input
             aria-label="Minimum metric value"

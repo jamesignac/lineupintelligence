@@ -2,44 +2,47 @@
 name: LineupIntelligence
 description: A restrained workspace for reading NBA lineup performance.
 colors:
-  forest: "#245b41"
-  forest-soft: "#e9f0e9"
-  paper: "#f5f5f0"
+  interactive: "#174883"
+  accent: "#ff814f"
+  powder: "#a9d4fa"
+  highlight: "#d4e7f7"
+  paper: "#eff4fa"
   surface: "#ffffff"
-  ink: "#202921"
-  muted: "#637064"
-  line: "#dee3da"
-  court: "#faf9f3"
-  court-line: "#d1c9b0"
-  shot-made: "#286347"
-  shot-missed: "#b87342"
+  ink: "#102a49"
+  muted: "#425c74"
+  line: "#bdcfe0"
+  court: "#f6e4c4"
+  court-line: "#927755"
+  shot-made: "#127358"
+  shot-missed: "#c04647"
 typography:
   headline:
-    fontFamily: "DM Sans, sans-serif"
-    fontSize: "32px"
-    fontWeight: 600
-    lineHeight: 1.2
+    fontFamily: "Fugaz One, Impact, sans-serif"
+    fontSize: "clamp(38px, 6.25vw, 94px)"
+    fontWeight: 400
+    lineHeight: 1.04
     letterSpacing: "-0.035em"
   title:
-    fontFamily: "DM Sans, sans-serif"
-    fontSize: "16px"
-    fontWeight: 600
-    letterSpacing: "-0.02em"
+    fontFamily: "Saira Condensed, Arial Narrow, sans-serif"
+    fontSize: "24px"
+    fontWeight: 700
+    lineHeight: 1.15
+    letterSpacing: "0.005em"
   body:
-    fontFamily: "DM Sans, sans-serif"
+    fontFamily: "Space Grotesk Variable, Arial, sans-serif"
     fontSize: "14px"
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontFamily: "DM Sans, sans-serif"
+    fontFamily: "Space Grotesk Variable, Arial, sans-serif"
     fontSize: "12px"
     fontWeight: 500
   measurement:
-    fontFamily: "DM Sans, sans-serif"
+    fontFamily: "Space Grotesk Variable, Arial, sans-serif"
     fontSize: "30px"
-    fontWeight: 500
+    fontWeight: 700
     lineHeight: 1.2
-    letterSpacing: "-0.035em"
+    letterSpacing: "-0.02em"
 rounded:
   tag: "4px"
   control: "6px"
@@ -71,7 +74,7 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.panel}"
   selected-player:
-    backgroundColor: "{colors.forest-soft}"
+    backgroundColor: "{colors.highlight}"
     textColor: "{colors.ink}"
     rounded: "{rounded.control}"
 ---
@@ -82,7 +85,7 @@ components:
 
 **Creative North Star: "The Editorial Sports Annual"**
 
-An operating surface for close reading of basketball statistics. Warm paper, precise alignment, compact controls and restrained forest-green selections let the court and measured results carry the visual interest. The interface uses flat surfaces rather than decorative effects.
+Broadcast Blue draws on 1980s sports broadcasts. Navy type and outlines frame white panels on pale blue paper. Powder blue groups filters. Orange marks the active tool, primary actions and loading progress.
 
 The analysis summary leads with six factor groups: net rating, eFG%, TOV%, rebounding (ORB% and DRB%), free throw rate, and pace with possession volume. Use three columns on a wide workspace and two on narrow/mobile layouts. Group both rebound rates under one label; keep pace and volume descriptive without favorable percentile badges. Secondary offensive/defensive ratings stay in a native expandable section.
 
@@ -91,23 +94,23 @@ Player photos use official 1040×760 NBA archives for the selected season and te
 **Key Characteristics:**
 
 - Clear numerical alignment and visible analytical scope.
-- Quiet surfaces with a distinct dark navigation rail.
+- Bold navigation and high-contrast controls.
 - A geometric court paired with accessible shooting summaries.
 - Mobile selection controls that yield space to the results.
 
 ## Colors
 
-Forest is the primary interaction color: selection, focus, links and positive emphasis. Forest-soft marks selected roster rows and comparison choices. Paper surrounds white work panels; ink provides text and the navigation ground; muted supports labels and explanations; line separates groups.
+Use deep blue for links and focus rings. Keep navy text on orange controls and team-tinted cards. Reserve green and red for performance and shot outcomes. The loading screen shares the workspace palette, with an orange ball on a deep blue court.
 
-The court uses its own warm neutral surface and line color. Made and missed shots use the two data colors, always accompanied by labels or descriptive summaries. Color alone does not explain a result.
+The court uses its own warm neutral surface and line color. Individual attempts use green pixel rings for makes and red pixel X marks for misses. The legend repeats these shapes. Density mode uses circles sized by attempt count. Color alone does not explain a result.
 
 ## Typography
 
-Self-hosted DM Sans supplies the entire interface, with weights 400, 500, 600 and 700. Headings use slightly tightened tracking. Tables, sample counts and measurements use tabular numerals.
+Fugaz One gives the wordmark, page headings and loading screen a slanted sports lettering style. Page titles add offset powder blue and orange shadows. Use Saira Condensed for navigation, section headings, player cards and compact controls. Space Grotesk handles explanatory text, form labels and numbers. The app serves all three families locally.
 
-Page headings step down to 28px at the tablet breakpoint and 25px on mobile. Section headings are 14-18px according to context. Mobile analytical labels, legends and table content use 11-12px; primary measurements reduce to 23px. Longer methodology prose remains limited to a readable measure.
+Page headings scale with the viewport and wrap on phones. All player cards use bold 18px Saira Condensed, including the roster, selected lineup, shot chart, comparison and table cards. Section headings scale together up to 24px and subheadings up to 19px. Use 16px for metric labels and 15px for column headings.
 
-**The Alignment Rule.** Keep numerical columns aligned and preserve their tabular figures; use weight and spacing before adding visual decoration.
+Keep small text free of shadows. Use tabular figures so the digits align across rows. Allow rebounding percentages to stack when the panel is narrow.
 
 ## Layout
 
@@ -127,8 +130,9 @@ Controls have gently curved corners; small tags are tighter than panels. Player 
 
 ## Components
 
-- **Buttons and fields:** quiet borders, native input/select behavior, forest focus rings, modest hover changes and visibly disabled states. Mobile controls enlarge their hit areas without introducing a new visual vocabulary.
-- **Navigation:** muted text on ink, a slightly lighter selected row and consistent Lucide strokes. Mobile uses a labeled navigation toggle.
+- **Buttons and fields** use navy borders, deep blue focus rings and visible disabled states. Mobile controls have larger touch targets.
+- **Dropdowns** share the team picker's navy header, three diagonal stripes, alternating rows and offset shadow. Orange and a checkmark identify the current selection. Powder blue highlights the option under the pointer or keyboard focus. Team menus also show franchise badges.
+- **Navigation:** navy labels, an orange active button and consistent Lucide strokes. Mobile uses a labeled navigation toggle.
 - **Roster and chips:** selection and profile inspection are separate actions. Selected names remain actionable; removal has its own accessible button. The roster can collapse on mobile without losing access to editing.
 - **Metrics and tables:** measurements pair with explicit labels and small percentile badges. Table headers sort; player names open profiles; unit links return to the experimenter.
 - **Shot chart:** density and individual-attempt modes share the same court. A legend explains color, and totals retain attempts without locations. Supporting shooting splits provide the numeric reading.

@@ -1,0 +1,214 @@
+.wowy-pill {
+  --inset: 3px;
+  margin-inline: 8px;
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: 1fr 1fr;
+  border-radius: 999px;
+  padding: var(--inset);
+  color: var(--surface);
+  background: var(--ink);
+  transition:
+    transform 140ms ease-out,
+    box-shadow 140ms ease-out;
+}
+
+.wowy-pill::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: var(--inset) auto var(--inset) var(--inset);
+  width: calc(50% - var(--inset));
+  border-radius: inherit;
+  background: var(--accent);
+  transition:
+    transform 180ms ease-out,
+    background-color 120ms;
+}
+
+.wowy-pill[data-mode="without"]::before {
+  transform: translateX(100%);
+}
+
+.wowy-pill label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: inherit;
+  cursor: pointer;
+  min-height: 38px;
+  font: 700 16px/1 var(--display);
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  border-radius: inherit;
+  transition:
+    background-color 120ms,
+    color 120ms,
+    box-shadow 120ms;
+}
+
+.wowy-pill input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.wowy-pill label:has(:focus-visible) {
+  outline: 2px solid var(--surface);
+  outline-offset: 1px;
+}
+
+.wowy-pill input:checked + span {
+  color: var(--ink);
+  font-weight: 900;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wowy-pill:hover {
+    box-shadow:
+      0 0 0 2px var(--surface),
+      3px 4px 0 1px var(--ink);
+  }
+
+  .wowy-pill label:hover:has(input:not(:checked)) {
+    color: var(--ink);
+    background-color: var(--powder);
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+
+  .wowy-pill:has(label:hover :checked)::before {
+    background-color: #ffa580;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .wowy-pill:hover {
+    transform: translateY(-1px) scale(1.025);
+  }
+}
+
+.wowy-pill:has(input:active) {
+  transform: none;
+  box-shadow:
+    0 0 0 2px var(--surface),
+    1px 1px 0 1px var(--ink);
+  transition-duration: 60ms;
+}
+
+.analysis-panel .analysis-heading {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) auto;
+  grid-template-rows: minmax(46px, auto) auto;
+  align-items: center;
+  gap: 12px 8px;
+}
+
+.analysis-heading .unit-heading {
+  display: contents;
+}
+
+.analysis-heading .unit-sample {
+  grid-area: 1 / 2;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  gap: 5px;
+}
+
+.app-shell .selected-players {
+  grid-column: 1 / -1;
+  margin-top: 0;
+  gap: 14px;
+  width: 100%;
+}
+
+.app-shell .selected-players .selected-chip {
+  display: grid;
+  align-items: stretch;
+  grid-template-rows: 1fr auto;
+  flex: 1 1 158px;
+  max-width: 248px;
+  min-width: 0;
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px var(--ink);
+  background: var(--surface);
+  padding-bottom: 9px;
+  gap: 9px;
+}
+
+.wowy-player {
+  position: relative;
+  display: flex;
+  border-bottom: 2px solid var(--ink);
+}
+
+.app-shell .selected-chip .wowy-player button {
+  border: 0;
+  box-shadow: none;
+  transform: none;
+}
+
+.app-shell .selected-chip .wowy-player button:first-child {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  align-items: center;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.wowy-player .player-avatar {
+  width: 92px;
+  height: 68px;
+  font: 700 22px/1 var(--display);
+  background: transparent;
+}
+
+.app-shell .selected-chip .wowy-player button:last-child {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  border-left: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .app-shell .selected-players {
+    gap: 12px 10px;
+  }
+  .app-shell .selected-players .selected-chip {
+    flex-basis: 140px;
+    max-width: 100%;
+  }
+  .wowy-player .player-avatar {
+    width: 76px;
+    height: 56px;
+  }
+  .wowy-pill label {
+    font-size: 14px;
+  }
+  .app-shell .selected-chip .wowy-player button:last-child {
+    width: 44px;
+    height: 44px;
+  }
+  .analysis-heading .unit-heading h2 span {
+    display: block;
+    margin: 4px 0 0;
+    white-space: nowrap;
+  }
+}

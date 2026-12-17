@@ -1,3 +1,4 @@
+import { RetroSelect } from "../RetroSelect";
 import { useState } from "react";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import type { Meta, Scope } from "../types";
@@ -29,43 +30,43 @@ export function ScopeControls({
         </div>
         <label>
           Season
-          <select
+          <RetroSelect
+            label="Season"
             value={scope.season}
-            onChange={(e) => onChange({ ...scope, season: e.target.value })}
-          >
-            {seasons.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
+            options={seasons.map((season) => ({
+              value: season,
+              label: season,
+            }))}
+            onChange={(season) => onChange({ ...scope, season })}
+          />
         </label>
         <label>
           Season type
-          <select
+          <RetroSelect
+            label="Season type"
             value={scope.season_type}
-            onChange={(e) =>
-              onChange({ ...scope, season_type: e.target.value })
-            }
-          >
-            <option>Regular Season</option>
-            <option>Playoffs</option>
-          </select>
+            options={["Regular Season", "Playoffs"].map((type) => ({
+              value: type,
+              label: type,
+            }))}
+            onChange={(season_type) => onChange({ ...scope, season_type })}
+          />
         </label>
         <label>
           Game period
-          <select
+          <RetroSelect
+            label="Game period"
             value={scope.period}
-            onChange={(e) =>
-              onChange({ ...scope, period: Number(e.target.value) })
-            }
-          >
-            <option value={0}>Full game</option>
-            {[1, 2, 3, 4].map((n) => (
-              <option value={n} key={n}>
-                Quarter {n}
-              </option>
-            ))}
-            <option value={5}>Overtime</option>
-          </select>
+            options={[
+              "Full game",
+              "Quarter 1",
+              "Quarter 2",
+              "Quarter 3",
+              "Quarter 4",
+              "Overtime",
+            ].map((label, value) => ({ value, label }))}
+            onChange={(period) => onChange({ ...scope, period })}
+          />
         </label>
       </div>
       <button

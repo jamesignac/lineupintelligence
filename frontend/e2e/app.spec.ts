@@ -14,7 +14,7 @@ test("default view selects the latest imported season and a valid unit", async (
   await page.goto("/");
   await expect(
     page.getByRole("combobox", { name: "Season", exact: true }),
-  ).toHaveValue(latest);
+  ).toHaveText(latest);
   await expect(
     page.getByRole("heading", { name: "Shot distribution", exact: true }),
   ).toBeVisible({ timeout: 15000 });
@@ -28,10 +28,10 @@ test("available seasons, coverage details and all-observed viewer are exposed", 
   await page.goto("/?season=2025-26&view=viewer");
   await expect(
     page.getByRole("combobox", { name: "Season", exact: true }),
-  ).toHaveValue("2025-26");
+  ).toHaveText("2025-26");
   await expect(
     page.getByRole("combobox", { name: "Minimum possessions", exact: true }),
-  ).toHaveValue("0");
+  ).toHaveText("All observed");
   await expect(page.locator(".lineup-table tbody tr").first()).toBeVisible();
   await expect(page.locator(".table-context")).toContainText("observed units");
   await page
@@ -77,11 +77,11 @@ test("shot chart discloses clipped attempts and can display long-range shots", a
     "/?season=2024-25&view=experiment&team=1610612738&players=1628369,1627759,1628401",
   );
   const chart = page.locator(".analysis-panel .shot-panel");
-  await expect(chart.locator(".shot-points circle")).toHaveCount(1);
+  await expect(chart.locator(".shot-points path")).toHaveCount(1);
   await expect(chart).toContainText("1 of 2 located attempts in view");
   await expect(chart).toContainText("1 attempts have no location");
   await chart.getByRole("button", { name: /Show full court/ }).click();
-  await expect(chart.locator(".shot-points circle")).toHaveCount(2);
+  await expect(chart.locator(".shot-points path")).toHaveCount(2);
   await expect(chart).toContainText("2 of 2 located attempts in view");
   await expect(chart.getByRole("img")).toHaveAttribute(
     "aria-label",
@@ -119,13 +119,14 @@ test("experimenter, player card, period filters and shareable selection", async 
   ).toBeVisible();
   await page.getByRole("button", { name: "Close player card" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.getByLabel("Game period").selectOption("4");
+  await page.getByRole("combobox", { name: "Game period" }).click();
+  await page.getByRole("option", { name: "Quarter 4" }).click();
   await expect(
     page.getByRole("heading", { name: "Shot distribution", exact: true }),
   ).toBeVisible();
   await expect(page).toHaveURL(/period=4/);
   await page.reload();
-  await expect(page.getByLabel("Game period")).toHaveValue("4");
+  await expect(page.getByLabel("Game period")).toHaveText("Quarter 4");
   await expect(page.locator(".selected-chip")).toHaveCount(3);
   expect(errors).toEqual([]);
 });
@@ -334,9 +335,7 @@ test("five completed seasons expose real lineups, rebound rates and shot charts"
     ).toBeVisible();
     await expect(page.locator(".metric-rebounds")).not.toContainText("—");
     await expect(page.locator(".metric-pace strong")).not.toContainText("—");
-    expect(await page.locator(".shot-points circle").count()).toBeGreaterThan(
-      0,
-    );
+    expect(await page.locator(".shot-points path").count()).toBeGreaterThan(0);
   }
 });
 
@@ -412,9 +411,8 @@ test("season changes retry an unavailable archived photo for the same player", a
     }),
   });
   await expect(row.locator(".player-avatar")).toHaveText("LJ");
-  await page
-    .getByRole("combobox", { name: "Season", exact: true })
-    .selectOption("2025-26");
+  await page.getByRole("combobox", { name: "Season", exact: true }).click();
+  await page.getByRole("option", { name: "2025-26" }).click();
   const image = row.locator("img");
   await expect(image).toHaveAttribute(
     "src",

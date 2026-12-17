@@ -1,6 +1,9 @@
+import { RetroSelect } from "../RetroSelect";
+import { TeamSelect } from "../TeamSelect";
 import { lineupShooting } from "../lineupShooting";
 import { useEffect, useRef } from "react";
-import { Layers3, X } from "lucide-react";
+import { WowyCards, type LineupSelection } from "../Wowy";
+import { Layers3 } from "lucide-react";
 import { query, number, useApi } from "../api";
 import type {
   Analysis,
@@ -17,7 +20,6 @@ import {
   Metrics,
   Notice,
   PlayerPicker,
-  PlayerAvatar,
   Percentile,
   ShotChart,
   ShootingSplits,
@@ -28,8 +30,7 @@ export function Experiment({
   teams,
   teamId,
   onTeam,
-  selected,
-  onSelect,
+  lineup,
   onProfile,
   minimum,
   onMinimum,
@@ -40,20 +41,20 @@ export function Experiment({
   teams: Team[];
   teamId: number;
   onTeam: (t: number) => void;
-  selected: number[];
-  onSelect: (p: number[]) => void;
+  lineup: LineupSelection;
   onProfile: ProfileHandler;
   minimum: number;
   onMinimum: (n: number) => void;
   onChoose: (u: Unit) => void;
   onTeamGames: () => void;
 }) {
+  const { players: selected, select: onSelect, without } = lineup;
   const roster = useApi<Player[]>(
     `/api/roster?${query(scope, { team_id: teamId })}`,
   );
   const analysis = useApi<Analysis>(
     selected.length > 0
-      ? `/api/analyze?${query(scope, { team_id: teamId, players: selected.join(","), min_poss: minimum })}`
+      ? `/api/analyze?${query(scope, { team_id: teamId, players: selected.join(","), without: without.join(","), min_poss: minimum })}`
       : null,
   );
   const previousRoster = useRef("");
@@ -71,9 +72,6 @@ export function Experiment({
     selected.length,
     onSelect,
   ]);
-  const names = selected
-    .map((id) => roster.data?.find((p) => p.id === id))
-    .filter((p): p is Player => !!p);
   const unit = analysis.data?.unit;
   const shooting =
     unit && analysis.data
@@ -84,34 +82,29 @@ export function Experiment({
       <div className="view-toolbar">
         <label className="team-select">
           Team
-          <select
+          <TeamSelect
+            teams={teams}
             value={teamId}
-            onChange={(e) => onTeam(Number(e.target.value))}
-          >
-            {teams.map((t) => (
-              <option key={t.id} value={t.id} disabled={!t.games}>
-                {t.name}
-                {!t.games ? " · no data" : ""}
-              </option>
-            ))}
-          </select>
+            onChange={onTeam}
+            disableEmpty
+          />
         </label>
         <button className="button subtle" onClick={onTeamGames}>
           View team games
         </button>
         <label className="threshold">
           Percentile minimum
-          <select
-            aria-label="Percentile minimum possessions"
+          <RetroSelect
+            label="Percentile minimum possessions"
+            heading="Percentile minimum"
             value={minimum}
-            onChange={(e) => onMinimum(Number(e.target.value))}
-          >
-            {[1, 10, 20, 50, 100, 250].map((n) => (
-              <option key={n} value={n}>
-                {n} possessions
-              </option>
-            ))}
-          </select>
+            options={[1, 10, 20, 50, 100, 250].map((value) => ({
+              value,
+              label: `${value} ${value === 1 ? "possession" : "possessions"}`,
+            }))}
+            onChange={onMinimum}
+            alignRight
+          />
         </label>
       </div>
       <div className="experiment-layout">
@@ -131,36 +124,19 @@ export function Experiment({
               <div className="unit-heading">
                 <h2>
                   {teams.find((t) => t.id === teamId)?.abbreviation || "NBA"}{" "}
-                  <span>{selected.length}-player unit</span>
+                  <span aria-live="polite">
+                    {selected.length
+                      ? `${selected.length - without.length} on · ${without.length} off`
+                      : "No players selected"}
+                  </span>
                 </h2>
-                <div className="selected-players" data-team={teamId}>
-                  {names.map((p) => (
-                    <span className="selected-chip" key={p.id}>
-                      <button
-                        className="team-color team-color-strong"
-                        onClick={() => onProfile(p.id, teamId)}
-                      >
-                        <PlayerAvatar
-                          id={p.id}
-                          name={p.name}
-                          season={scope.season}
-                          teamId={teamId}
-                          size="small"
-                        />
-                        {p.name}
-                      </button>
-                      <button
-                        className="team-color team-color-strong"
-                        aria-label={`Remove ${p.name}`}
-                        onClick={() =>
-                          onSelect(selected.filter((id) => id !== p.id))
-                        }
-                      >
-                        <X size={12} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
+                <WowyCards
+                  lineup={lineup}
+                  roster={roster.data ?? []}
+                  teamId={teamId}
+                  season={scope.season}
+                  onProfile={onProfile}
+                />
               </div>
               {unit && (
                 <div className="unit-sample">
@@ -212,7 +188,7 @@ export function Experiment({
                     }
                   />
                   {unit.qualified
-                    ? `Percentiles among ${unit.peer_count.toLocaleString()} qualifying ${selected.length}-player units`
+                    ? `Percentiles among ${unit.peer_count.toLocaleString()} qualifying ${selected.length}-player on-court units`
                     : `Small sample · percentiles need ${minimum} offensive and defensive possessions`}
                   <span className="desktop-only">
                     {" "}
@@ -235,8 +211,8 @@ export function Experiment({
               </>
             ) : (
               <Empty title="No lineup minutes in this scope">
-                This combination has no observed minutes. Try different players
-                or a broader date or period filter.
+                No minutes match these player settings. Switch a card between
+                WITH and WITHOUT or broaden the date or period filter.
               </Empty>
             )}
           </section>
@@ -246,8 +222,10 @@ export function Experiment({
                 <div>
                   <h2>More from this team</h2>
                   <p className="muted">
-                    Other {selected.length}-player units, ordered by minutes
-                    played
+                    {without.length
+                      ? "Five-player lineups matching these WOWY settings"
+                      : `Other ${selected.length}-player units`}
+                    , ordered by minutes played
                   </p>
                 </div>
                 <Layers3 size={18} />

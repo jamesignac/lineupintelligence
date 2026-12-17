@@ -1,3 +1,4 @@
+import { TeamSelect } from "../TeamSelect";
 import { useState } from "react";
 import { number, query, signed, useApi } from "../api";
 import { Empty, Loading, Notice, ShotChart } from "../components";
@@ -85,16 +86,7 @@ export function TeamGames({
       <div className="view-toolbar">
         <label className="team-select">
           Team
-          <select
-            value={teamId}
-            onChange={(e) => onTeam(Number(e.target.value))}
-          >
-            {teams.map((team) => (
-              <option key={team.id} value={team.id}>
-                {team.name}
-              </option>
-            ))}
-          </select>
+          <TeamSelect teams={teams} value={teamId} onChange={onTeam} />
         </label>
         <button className="button subtle" onClick={onLineups}>
           View team lineups

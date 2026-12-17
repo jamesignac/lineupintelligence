@@ -15,6 +15,7 @@ if DATABASE_URL.startswith("postgresql://"):
 TIMEZONE = os.getenv("APP_TIMEZONE", "America/New_York")
 REFRESH_HOUR = int(os.getenv("REFRESH_HOUR", "7"))
 SCHEDULER_ENABLED = os.getenv("SCHEDULER_ENABLED", "true").lower() == "true"
+STARTUP_REFRESH = os.getenv("STARTUP_REFRESH", "true").lower() == "true"
 REFRESH_MODE = os.getenv("REFRESH_MODE", "api" if SCHEDULER_ENABLED else "manual")
 
 

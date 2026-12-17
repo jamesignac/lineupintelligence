@@ -84,8 +84,10 @@
 }
 
 .app-shell [data-team] .team-color {
-  --team-cool: color-mix(in srgb, var(--team-primary, #76649e) 84%, #7863bb);
-  --team-paper: #f4f4ff;
+  /* Small roster labels need full navy contrast on darker team tints. */
+  --muted: var(--ink);
+  --team-cool: color-mix(in srgb, var(--team-primary, var(--interactive)) 84%, var(--interactive));
+  --team-paper: var(--paper);
   --team-fill: 22%;
   background-color: color-mix(
     in srgb,
@@ -96,7 +98,7 @@
 }
 
 .app-shell [data-team] .team-color:is([aria-pressed="true"], .team-color-strong) {
-  --team-fill: 41%;
+  --team-fill: 38%;
 }
 
 .app-shell [data-team] .team-color:disabled {
@@ -128,6 +130,6 @@
     .team-color:is([aria-pressed="true"], .team-color-strong):hover:not(
       :disabled
     ) {
-    --team-fill: 46%;
+    --team-fill: 42%;
   }
 }

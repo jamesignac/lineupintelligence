@@ -6,6 +6,7 @@ import tempfile
 TEST_DIR = tempfile.TemporaryDirectory(prefix="lineup-test-")
 os.environ["DATABASE_URL"] = f"sqlite:///{Path(TEST_DIR.name).as_posix()}/test.db"
 os.environ["SCHEDULER_ENABLED"] = "false"
+os.environ["STARTUP_REFRESH"] = "false"
 
 import pytest
 from fastapi.testclient import TestClient

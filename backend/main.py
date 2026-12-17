@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 from typing import Annotated, Literal
 
+from apscheduler.executors.pool import ThreadPoolExecutor
 from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi import Path as PathParam
@@ -14,10 +15,11 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import func, select
 
 from backend import queries
-from backend.config import HISTORY_START_SEASON, REFRESH_HOUR, REFRESH_MODE, ROOT, SCHEDULER_ENABLED, TIMEZONE
+from backend.config import HISTORY_START_SEASON, REFRESH_HOUR, REFRESH_MODE, ROOT, SCHEDULER_ENABLED, STARTUP_REFRESH, TIMEZONE
 from backend.db import Game, ImportRun, Player, PlayerBox, SessionLocal, init_db
 from backend.photos import get_photo
 from backend.pipeline import sync_history
+from backend.startup import StartupRefresh
 
 log = logging.getLogger("lineup.api")
 
@@ -32,17 +34,23 @@ def daily_refresh():
 @asynccontextmanager
 async def lifespan(app):
     init_db()
-    scheduler = BackgroundScheduler(timezone=TIMEZONE)
+    # Serialize the daily import and launch checks, including at the 7am boundary.
+    scheduler = BackgroundScheduler(timezone=TIMEZONE, executors={"default": ThreadPoolExecutor(1)})
+    app.state.startup = StartupRefresh(scheduler, STARTUP_REFRESH)
     if SCHEDULER_ENABLED:
         scheduler.add_job(daily_refresh,"cron",hour=REFRESH_HOUR,minute=0,id="nba-daily",max_instances=1,coalesce=True,misfire_grace_time=3600)
+    if SCHEDULER_ENABLED or STARTUP_REFRESH:
         scheduler.start()
-    yield
-    if scheduler.running:
-        scheduler.shutdown(wait=False)
+    try:
+        app.state.startup.start()
+        yield
+    finally:
+        if scheduler.running:
+            scheduler.shutdown(wait=False)
 
 
 app = FastAPI(title="LineupIntelligence API",version="0.1.0",lifespan=lifespan)
-app.add_middleware(CORSMiddleware,allow_origins=["http://127.0.0.1:5173","http://localhost:5173"],allow_methods=["GET"],allow_headers=["Accept","Content-Type"])
+app.add_middleware(CORSMiddleware,allow_origins=["http://127.0.0.1:5173","http://localhost:5173"],allow_methods=["GET","POST"],allow_headers=["Accept","Content-Type"])
 
 
 @app.middleware("http")
@@ -81,6 +89,16 @@ Sort = Literal["minutes","games","off_poss","def_poss","off_rating","def_rating"
 @app.get("/api/health")
 def health():
     return {"status":"ok","version":"0.1.0"}
+
+
+@app.post("/api/startup")
+def check_startup():
+    return app.state.startup.start()
+
+
+@app.get("/api/startup")
+def startup_progress():
+    return app.state.startup.status
 
 
 @app.get("/api/meta")
@@ -134,19 +152,30 @@ def lineups(scope:ScopeQuery,size:int=Query(5,ge=1,le=5),team_id:int|None=Query(
 
 
 @app.get("/api/analyze")
-def analyze(scope:ScopeQuery,team_id:int=Query(gt=0),players:str=Query(max_length=80),min_poss:int=Query(20,ge=1,le=10000)):
+def analyze(scope:ScopeQuery,team_id:int=Query(gt=0),players:str=Query(max_length=80),min_poss:int=Query(20,ge=1,le=10000),
+            without: str = Query("", max_length=80)):
     try:
-        ids = sorted(map(int,players.split(",")))
+        ids = sorted(map(int, players.split(",")))
+        off_ids = list(map(int, without.split(","))) if without else []
     except ValueError:
         raise HTTPException(422,"Player IDs must be comma-separated integers")
     available = {p["id"] for p in queries.roster(scope,team_id)}
     if not 1 <= len(ids) <= 5 or len(set(ids)) != len(ids) or not set(ids).issubset(available):
         raise HTTPException(422,"Select 1–5 different players who played for this team in the selected season")
-    units = queries.all_units(scope,len(ids),min_poss)
-    unit = next((u for u in units if u["team_id"] == team_id and u["player_ids"] == ids),None)
-    teammates = sorted((u for u in units if u["team_id"] == team_id and u["player_ids"] != ids),key=lambda u:u["minutes"],reverse=True)[:6]
-    return {"unit":unit,"shooting":queries.shot_data(scope,team_id,ids),"related":teammates,
-            "peer_count":sum(u["qualified"] for u in units)}
+    excluded = set(off_ids)
+    if len(excluded) != len(off_ids) or not excluded.issubset(ids):
+        raise HTTPException(422, "WITHOUT must contain distinct selected player IDs")
+    required = set(ids) - excluded
+    if excluded:
+        unit, teammates, peer_count = queries.wowy_units(scope, team_id, required, excluded, min_poss)
+    else:
+        units = queries.all_units(scope, len(ids), min_poss)
+        unit = next((u for u in units if u["team_id"] == team_id and u["player_ids"] == ids), None)
+        teammates = sorted((u for u in units if u["team_id"] == team_id and u["player_ids"] != ids),
+                           key=lambda u: u["minutes"], reverse=True)[:6]
+        peer_count = sum(u["qualified"] for u in units)
+    return {"unit": unit, "shooting": queries.shot_data(scope, team_id, required, excluded=excluded),
+            "related": teammates, "peer_count": peer_count, "without_ids": sorted(excluded)}
 
 
 @app.get("/api/players/{player_id}")

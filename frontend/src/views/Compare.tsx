@@ -1,6 +1,8 @@
+import { TeamSelect } from "../TeamSelect";
 import { lineupShooting } from "../lineupShooting";
 import { useEffect, useRef } from "react";
-import { ArrowLeftRight, ArrowUpRight, Check } from "lucide-react";
+import { WowyCards, type LineupSelection } from "../Wowy";
+import { ArrowLeftRight, Check } from "lucide-react";
 import { query, number, signed, useApi } from "../api";
 import type {
   Analysis,
@@ -26,8 +28,7 @@ function CompareUnit({
   teams,
   team,
   onTeam,
-  selected,
-  onSelect,
+  lineup,
   onProfile,
 }: {
   label: string;
@@ -35,10 +36,10 @@ function CompareUnit({
   teams: Team[];
   team: number;
   onTeam: (n: number) => void;
-  selected: number[];
-  onSelect: (ids: number[]) => void;
+  lineup: LineupSelection;
   onProfile: ProfileHandler;
 }) {
+  const { players: selected, select: onSelect } = lineup;
   const roster = useApi<Player[]>(
     `/api/roster?${query(scope, { team_id: team })}`,
   );
@@ -61,23 +62,13 @@ function CompareUnit({
     <div className="compare-builder" data-team={team}>
       <div className="section-heading">
         <h2>{label}</h2>
-        <label>
-          <span className="sr-only">{label} team</span>
-          <select
-            className="team-color team-color-strong"
-            aria-label={`${label} team`}
-            value={team}
-            onChange={(e) => onTeam(Number(e.target.value))}
-          >
-            {teams
-              .filter((t) => t.games)
-              .map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.abbreviation}
-                </option>
-              ))}
-          </select>
-        </label>
+        <TeamSelect
+          compact
+          label={`${label} team`}
+          teams={teams.filter((t) => t.games)}
+          value={team}
+          onChange={onTeam}
+        />
       </div>
       <div className="compare-player-grid">
         {roster.loading ? (
@@ -125,16 +116,13 @@ function CompareUnit({
         </button>
       </p>
       <div className="compare-profile-links">
-        {selected.map((id) => (
-          <button
-            className="text-button team-color"
-            key={id}
-            onClick={() => onProfile(id, team)}
-          >
-            {roster.data?.find((p) => p.id === id)?.name}
-            <ArrowUpRight size={12} />
-          </button>
-        ))}
+        <WowyCards
+          lineup={lineup}
+          roster={roster.data ?? []}
+          teamId={team}
+          season={scope.season}
+          onProfile={onProfile}
+        />
       </div>
     </div>
   );
@@ -146,33 +134,29 @@ export function Compare({
   leftTeam,
   setLeftTeam,
   left,
-  setLeft,
   rightTeam,
   setRightTeam,
   right,
-  setRight,
   onProfile,
 }: {
   scope: Scope;
   teams: Team[];
   leftTeam: number;
   setLeftTeam: (n: number) => void;
-  left: number[];
-  setLeft: (p: number[]) => void;
+  left: LineupSelection;
   rightTeam: number;
   setRightTeam: (n: number) => void;
-  right: number[];
-  setRight: (p: number[]) => void;
+  right: LineupSelection;
   onProfile: ProfileHandler;
 }) {
   const a = useApi<Analysis>(
-    left.length > 0
-      ? `/api/analyze?${query(scope, { team_id: leftTeam, players: left.join(","), min_poss: 20 })}`
+    left.players.length > 0
+      ? `/api/analyze?${query(scope, { team_id: leftTeam, players: left.players.join(","), without: left.without.join(","), min_poss: 20 })}`
       : null,
   );
   const b = useApi<Analysis>(
-    right.length > 0
-      ? `/api/analyze?${query(scope, { team_id: rightTeam, players: right.join(","), min_poss: 20 })}`
+    right.players.length > 0
+      ? `/api/analyze?${query(scope, { team_id: rightTeam, players: right.players.join(","), without: right.without.join(","), min_poss: 20 })}`
       : null,
   );
   const u = a.data?.unit,
@@ -195,10 +179,9 @@ export function Compare({
           team={leftTeam}
           onTeam={(n) => {
             setLeftTeam(n);
-            setLeft([]);
+            left.select([]);
           }}
-          selected={left}
-          onSelect={setLeft}
+          lineup={left}
           onProfile={onProfile}
         />
         <div className="versus">
@@ -211,14 +194,13 @@ export function Compare({
           team={rightTeam}
           onTeam={(n) => {
             setRightTeam(n);
-            setRight([]);
+            right.select([]);
           }}
-          selected={right}
-          onSelect={setRight}
+          lineup={right}
           onProfile={onProfile}
         />
       </div>
-      {!left.length || !right.length ? (
+      {!left.players.length || !right.players.length ? (
         <Empty title="Set up both sides">
           Choose 1–5 players for each lineup to compare their observed
           performance.
@@ -235,8 +217,7 @@ export function Compare({
         />
       ) : !u || !v ? (
         <Empty title="One unit has no minutes in this scope">
-          Adjust the selection or broaden your filters. Unplayed units have no
-          observed rating.
+          Change the WITH and WITHOUT settings or broaden your filters.
         </Empty>
       ) : (
         <>
@@ -245,7 +226,7 @@ export function Compare({
               <h2>Head to head</h2>
               <p className="muted">
                 Same scope · 20-possession percentile minimum
-                {left.length !== right.length
+                {left.players.length !== right.players.length
                   ? " · unit sizes have different peer pools"
                   : ""}
               </p>
@@ -255,10 +236,14 @@ export function Compare({
                 <tr>
                   <th>Metric</th>
                   <th>
-                    {u.team.abbreviation} · {left.length} players
+                    A · {u.team.abbreviation} ·{" "}
+                    {left.players.length - left.without.length} on /{" "}
+                    {left.without.length} off
                   </th>
                   <th>
-                    {v.team.abbreviation} · {right.length} players
+                    B · {v.team.abbreviation} ·{" "}
+                    {right.players.length - right.without.length} on /{" "}
+                    {right.without.length} off
                   </th>
                 </tr>
               </thead>
@@ -324,13 +309,13 @@ export function Compare({
               shooting={lineupShooting(a.data!.shooting, u.players)}
               teamId={leftTeam}
               season={scope.season}
-              title={`${u.team.abbreviation} shooting`}
+              title={`A · ${u.team.abbreviation} shooting`}
             />
             <ShotChart
               shooting={lineupShooting(b.data!.shooting, v.players)}
               teamId={rightTeam}
               season={scope.season}
-              title={`${v.team.abbreviation} shooting`}
+              title={`B · ${v.team.abbreviation} shooting`}
               compact
             />
           </div>

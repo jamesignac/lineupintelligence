@@ -8,9 +8,7 @@ export default defineConfig({
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL || "http://127.0.0.1:8000",
     headless: true,
-    launchOptions: {
-      executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    },
+    channel: "chrome",
     screenshot: "only-on-failure",
   },
   outputDir: "../artifacts/playwright",

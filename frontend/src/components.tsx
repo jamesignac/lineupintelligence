@@ -14,13 +14,22 @@ import {
   X,
 } from "lucide-react";
 import { initials, number, signed, useApi, query } from "./api";
+import {
+  fieldGoals,
+  paint,
+  chartSelection,
+  shotAreas,
+  type ShotArea,
+  type ShotResult,
+  shotsByArea,
+  type ChartShooting,
+} from "./lineupShooting";
 import { defaultMetrics, metricLabels, percentageMetrics } from "./types";
 import type {
   Player,
   PlayerDetail,
   ProfileHandler,
   Scope,
-  Shooting,
   Unit,
 } from "./types";
 
@@ -188,7 +197,8 @@ export function PlayerPicker({
         </button>
       </div>
       <p className="muted picker-help">
-        Select 1–5 players to see how the team plays with them on the floor.
+        Select 1–5 players. Set each card to WITH for minutes on court or
+        WITHOUT for minutes off.
       </p>
       <div className="roster-content">
         <label className="search-input">
@@ -334,6 +344,33 @@ export function Metrics({ unit }: { unit: Unit }) {
   );
 }
 
+function ShotRate({
+  label,
+  line,
+}: {
+  label: string;
+  line: ReturnType<typeof fieldGoals>;
+}) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>
+        <strong>{line.pct === null ? "—" : `${number(line.pct)}%`}</strong>
+        <span>
+          {number(line.made, 0)} / {number(line.attempts, 0)}
+        </span>
+      </dd>
+    </div>
+  );
+}
+
+// Stepped arcade O and X, centered on the recorded court coordinates.
+const shotMarks = {
+  made: "M-2 -5H2V-4H4V-2H5V2H4V4H2V5H-2V4H-4V2H-5V-2H-4V-4H-2Z M-1.5 -2.5H1.5V-1.5H2.5V1.5H1.5V2.5H-1.5V1.5H-2.5V-1.5H-1.5Z",
+  missed:
+    "M-5 -5H-2V-3H-1V-2H1V-3H2V-5H5V-2H3V-1H2V1H3V2H5V5H2V3H1V2H-1V3H-2V5H-5V2H-3V1H-2V-1H-3V-2H-5Z",
+};
+
 export function ShotChart({
   shooting,
   title = "Shot distribution",
@@ -342,7 +379,7 @@ export function ShotChart({
   season,
   shooterSelection,
 }: {
-  shooting: Shooting;
+  shooting: ChartShooting;
   title?: string;
   compact?: boolean;
   teamId?: number;
@@ -353,7 +390,8 @@ export function ShotChart({
   };
 }) {
   const clipId = useId();
-  const [filter, setFilter] = useState("all");
+  const [result, setResult] = useState<ShotResult>("All");
+  const [selectedAreas, setSelectedAreas] = useState<ShotArea[]>([]);
   const [density, setDensity] = useState(false);
   const [fullCourt, setFullCourt] = useState(false);
   const [localShooters, setLocalShooters] = useState<Set<number>>(
@@ -374,19 +412,16 @@ export function ShotChart({
   const activeShots = focusLabel
     ? shooting.shots.filter((s) => focusedShooters.has(s.player_id))
     : shooting.shots;
-  const attempts = activeShots.length;
-  const made = focusLabel
-    ? activeShots.filter((s) => s.made).length
-    : shooting.made;
-  const missing = focusLabel
-    ? activeShots.filter((s) => s.x === null || s.y === null).length
-    : shooting.missing_locations;
-  const shots = activeShots.filter(
-    (s) =>
-      s.x !== null &&
-      s.y !== null &&
-      (filter === "all" || (filter === "made" ? s.made : !s.made)),
-  );
+  const {
+    located: shots,
+    rates,
+    overall,
+    sample,
+    missing,
+    unknownTwos,
+    caption,
+  } = chartSelection(activeShots, selectedAreas, result);
+  const { made, attempts } = sample;
   const upperBound = fullCourt ? 887.5 : 417.5;
   const visibleShots = shots.filter(
     (s) => s.x! >= -250 && s.x! <= 250 && s.y! >= -52.5 && s.y! <= upperBound,
@@ -412,17 +447,12 @@ export function ShotChart({
       bins.set(key, b);
     });
   const max = Math.max(1, ...Array.from(bins.values()).map((b) => b.n));
-  const pct = attempts ? (100 * made) / attempts : null;
   return (
     <section className={`shot-panel ${compact ? "compact" : ""}`}>
       <div className="section-heading">
         <div>
           <h2>{title}</h2>
-          <p className="muted">
-            {number(made, 0)} / {number(attempts, 0)} FG{" "}
-            <span className="divider-dot">·</span> {number(pct)}%
-            {focusLabel && ` · ${focusLabel}`}
-          </p>
+          {focusLabel && <p className="muted">{focusLabel}</p>}
         </div>
         <div className="segmented" aria-label="Shot display">
           <button
@@ -441,6 +471,15 @@ export function ShotChart({
           </button>
         </div>
       </div>
+      <dl className="shot-rates" aria-live="polite">
+        <ShotRate
+          label={selectedAreas.length ? "Overall FG%" : "FG%"}
+          line={overall}
+        />
+        {rates.map(({ label, line }) => (
+          <ShotRate key={label} label={label} line={line} />
+        ))}
+      </dl>
       {shooters.length > 0 && (
         <div className="shooter-controls">
           <div
@@ -488,12 +527,56 @@ export function ShotChart({
           )}
         </div>
       )}
+      <div className="shot-filters">
+        <div className="segmented" role="group" aria-label="Shot result">
+          <span>Result</span>
+          {(["All", "Made", "Missed"] as const).map((choice) => (
+            <button
+              key={choice}
+              aria-pressed={result === choice}
+              className={result === choice ? "active" : ""}
+              onClick={() => setResult(choice)}
+            >
+              {choice}
+            </button>
+          ))}
+        </div>
+        <div className="segmented" role="group" aria-label="Shot areas">
+          <span>Area</span>
+          <button
+            aria-pressed={!selectedAreas.length}
+            className={!selectedAreas.length ? "active" : ""}
+            onClick={() => setSelectedAreas([])}
+          >
+            All
+          </button>
+          {shotAreas.map(({ key, label }) => {
+            const selected = selectedAreas.includes(key);
+            return (
+              <button
+                key={key}
+                aria-pressed={selected}
+                className={selected ? "active" : ""}
+                onClick={() =>
+                  setSelectedAreas(
+                    selected
+                      ? selectedAreas.filter((area) => area !== key)
+                      : [...selectedAreas, key],
+                  )
+                }
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
       <div className="court-wrap">
         <svg
           viewBox={fullCourt ? "-270 -70 540 1035" : "-270 -70 540 565"}
           className="court"
           role="img"
-          aria-label={`NBA ${fullCourt ? "full" : "half"} court showing ${visibleShots.length} of ${shots.length} located attempts. ${made} of ${attempts} attempts made${focusLabel ? ` for ${focusLabel}` : ""}.`}
+          aria-label={`NBA ${fullCourt ? "full" : "half"} court showing ${visibleShots.length} of ${shots.length} located attempts. ${caption}. ${made} of ${attempts} attempts made${focusLabel ? ` for ${focusLabel}` : ""}.`}
         >
           <defs>
             <clipPath id={clipId}>
@@ -513,7 +596,7 @@ export function ShotChart({
               height={fullCourt ? 940 : 470}
             />
             <path d="M-220 -52.5V92.5 A237.5 237.5 0 0 0 220 92.5V-52.5" />
-            <rect x="-80" y="-52.5" width="160" height="190" />
+            <rect {...paint} />
             <path d="M-60 137.5a60 60 0 0 0 120 0 M-60 137.5a60 60 0 0 1 120 0" />
             <path d="M-40 0a40 40 0 0 0 80 0 M-30 -12.5h60" />
             <circle r="7.5" />
@@ -523,7 +606,7 @@ export function ShotChart({
                 <circle cx="0" cy="417.5" r="60" />
                 <g transform="translate(0 835) scale(1 -1)">
                   <path d="M-220 -52.5V92.5 A237.5 237.5 0 0 0 220 92.5V-52.5" />
-                  <rect x="-80" y="-52.5" width="160" height="190" />
+                  <rect {...paint} />
                   <path d="M-60 137.5a60 60 0 0 0 120 0 M-60 137.5a60 60 0 0 1 120 0 M-40 0a40 40 0 0 0 80 0 M-30 -12.5h60" />
                   <circle r="7.5" />
                 </g>
@@ -549,16 +632,14 @@ export function ShotChart({
                   </circle>
                 ))
               : visibleShots.map((s) => (
-                  <circle
+                  <path
                     key={s.id}
-                    cx={s.x!}
-                    cy={s.y!}
-                    r="3"
+                    transform={`translate(${s.x} ${s.y}) scale(${fullCourt ? 1.5 : 1})`}
+                    d={s.made ? shotMarks.made : shotMarks.missed}
                     className={s.made ? "made" : "missed"}
-                    opacity={0.55}
                   >
                     <title>{s.description}</title>
-                  </circle>
+                  </path>
                 ))}
           </g>
           <text
@@ -567,9 +648,8 @@ export function ShotChart({
             textAnchor="middle"
             className="court-caption"
           >
-            {density
-              ? "SHOT DENSITY · SIZE = ATTEMPTS"
-              : "EVERY LOCATED FIELD-GOAL ATTEMPT"}
+            {caption.toUpperCase()}
+            {density && " · SIZE = ATTEMPTS"}
           </text>
         </svg>
       </div>
@@ -579,7 +659,7 @@ export function ShotChart({
           {shots.length.toLocaleString()} located attempts in view.
           {density
             ? " Density groups nearby attempts."
-            : " Each dot is one attempt."}
+            : " Each mark is one attempt."}
         </p>
         {(beyondHalf > 0 || fullCourt) && (
           <button
@@ -600,38 +680,52 @@ export function ShotChart({
       )}
       <div className="chart-footer">
         <div className="chart-legend">
-          <span>
-            <i className="made-dot" />
-            {density ? "45%+ FG" : "Made"}
-          </span>
-          <span>
-            <i className="missed-dot" />
-            {density ? "Below 45%" : "Missed"}
-          </span>
+          {(["made", "missed"] as const).map((outcome) => (
+            <span key={outcome}>
+              <svg
+                viewBox="-6 -6 12 12"
+                width="15"
+                height="15"
+                className={outcome}
+                aria-hidden="true"
+              >
+                {density ? <circle r="5" /> : <path d={shotMarks[outcome]} />}
+              </svg>
+              {density && result === "All"
+                ? outcome === "made"
+                  ? "45%+ FG"
+                  : "Below 45%"
+                : outcome === "made"
+                  ? "Made"
+                  : "Missed"}
+            </span>
+          ))}
         </div>
-        <label className="inline-select">
-          Show
-          <select
-            aria-label="Filter shots"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option value="all">All attempts</option>
-            <option value="made">Made shots</option>
-            <option value="missed">Missed shots</option>
-          </select>
-        </label>
       </div>
       {missing > 0 && (
         <p className="chart-note">
           {missing} attempts have no location and are included in totals.
         </p>
       )}
+      {selectedAreas.some((key) => key !== "three") && unknownTwos > 0 && (
+        <p className="chart-note">
+          Two-pointers without a location count toward overall FG% only.
+        </p>
+      )}
+      {!!attempts && !shots.length && !missing && (
+        <p className="chart-note">
+          No {result.toLowerCase()} shots in this selection.
+        </p>
+      )}
       {!attempts && (
         <p className="chart-note">
-          {focusLabel
-            ? "No attempts from the selected shooters."
-            : "No shots in this selection."}
+          {selectedAreas.length
+            ? selectedAreas.length === 1
+              ? "No attempts in this area."
+              : "No attempts in these areas."
+            : focusLabel
+              ? "No attempts from the selected shooters."
+              : "No shots in this selection."}
         </p>
       )}
     </section>
@@ -642,20 +736,32 @@ export function ShootingSplits({
   shooting,
   unit,
 }: {
-  shooting: Shooting;
+  shooting: ChartShooting;
   unit?: Unit;
 }) {
+  const areas = shotsByArea(shooting.shots);
+  const splits = [
+    ...shotAreas,
+    { key: "unknown", label: "No location" } as const,
+  ]
+    .filter(({ key }) => areas[key].length)
+    .map(({ key, label }) => ({ name: label, ...fieldGoals(areas[key]) }));
   return (
     <section className="shooting-splits">
       <h2>A closer look</h2>
-      <p className="muted">Shooting by area · All lineup shooters</p>
+      <p className="muted">
+        Shooting by area ·{" "}
+        {unit?.player_ids.length === 0
+          ? "All team shooters"
+          : "All WITH players"}
+      </p>
       <div className="split-table">
         <div className="split-head">
           <span>Shot area</span>
           <span>FG</span>
           <span>FG%</span>
         </div>
-        {shooting.zones.map((z) => (
+        {splits.map((z) => (
           <div className="split-row" key={z.name}>
             <span>{z.name}</span>
             <span>
@@ -693,8 +799,8 @@ export function ShootingSplits({
       <div className="method-note">
         <Info size={16} />
         <p>
-          Teammates can change in units of fewer than five players. These
-          results describe performance, rather than predict it.
+          Team stats include every lineup matching these settings. Shots are
+          from WITH players, or the full team when all cards are set to WITHOUT.
         </p>
       </div>
     </section>

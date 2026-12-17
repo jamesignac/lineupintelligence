@@ -1,0 +1,158 @@
+.startup {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: 24px;
+}
+
+.startup-ticket {
+  width: min(100%, 490px);
+  border: 3px solid var(--ink);
+  background: var(--surface);
+  box-shadow: 7px 7px var(--ink);
+  animation: show-ticket 160ms step-end;
+}
+
+/* Avoid a flash on a warm launch. */
+@keyframes show-ticket {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.startup-ticket header,
+.startup-ticket footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 5%;
+}
+
+.startup-season {
+  font: 700 17px var(--display);
+  letter-spacing: 0.06em;
+  padding: 4px 9px;
+  border: 2px solid;
+  background: var(--highlight);
+}
+
+.startup-court {
+  background: var(--interactive);
+  color: var(--powder);
+  border-block: 3px solid var(--ink);
+}
+
+.startup-court svg {
+  display: block;
+  width: 100%;
+}
+
+.startup-court circle[fill],
+.startup-ball {
+  color: var(--ink);
+}
+
+.startup-ball {
+  transform-origin: center;
+  animation: spin-ball 2.5s linear infinite;
+}
+
+@keyframes spin-ball {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.startup-score {
+  padding: 24px 6%;
+  text-align: center;
+}
+
+.startup-score h1 {
+  font: 400 clamp(22px, 7.2vw, 42px)/1.1 var(--headline);
+  letter-spacing: -0.025em;
+  text-shadow: 2px 2px var(--powder);
+  text-transform: uppercase;
+}
+
+.startup-score p {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  margin: 9px 0 18px;
+}
+
+.startup-score progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  border: 2px solid var(--ink);
+  background: var(--powder);
+  accent-color: var(--accent);
+}
+
+.startup-score progress::-webkit-progress-bar {
+  background: transparent;
+}
+.startup-score progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.startup-score progress::-moz-progress-bar {
+  background: var(--accent);
+}
+
+.startup-score progress:indeterminate {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--accent) 0 10px,
+    var(--ink) 10px 14px
+  );
+  animation: shift-stripes 1s linear infinite;
+}
+
+@keyframes shift-stripes {
+  to {
+    background-position: 39.6px 0;
+  }
+}
+
+.startup-ticket footer {
+  border-top: 2px dashed var(--ink);
+  background: var(--powder);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.startup-ticket .button {
+  min-height: 44px;
+  background: var(--accent);
+}
+
+.startup-note {
+  padding: 10px 14px;
+  margin-top: 14px;
+  font-weight: 600;
+  border: 2px solid var(--ink);
+  background: var(--accent);
+}
+
+@media (max-width: 460px) {
+  .startup-ticket header {
+    padding-inline: 4%;
+  }
+  .startup-season {
+    font-size: 14px;
+    padding: 3px 5px;
+  }
+  .startup-ticket footer {
+    justify-content: center;
+  }
+  .startup-ticket .button {
+    width: 100%;
+  }
+}

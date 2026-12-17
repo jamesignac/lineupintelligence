@@ -57,15 +57,22 @@ def _unit_data(season, season_type, period, from_date, to_date, game_ids, size, 
     return combine_units(records, size)
 
 
-def all_units(scope, size, minimum):
+def _unit_pool(scope, size):
     with AGGREGATE_LOCK:
-        units = _unit_data(scope.season, scope.season_type, scope.period, scope.from_date,
+        return _unit_data(scope.season, scope.season_type, scope.period, scope.from_date,
                            scope.to_date, scope.selected_games, size, dataset_revision(scope.season))
+
+
+def _with_names(units):
     with SessionLocal() as db:
         names = {p.id:p.name for p in db.scalars(select(Player))}
     return [{**u,"players":[{"id":p,"name":names.get(p,str(p))} for p in u["player_ids"]],
              "team":TEAMS.get(u["team_id"],{"abbreviation":"NBA","name":"NBA team","id":u["team_id"]})}
-            for u in add_percentiles(units, minimum)]
+            for u in units]
+
+
+def all_units(scope, size, minimum):
+    return _with_names(add_percentiles(_unit_pool(scope, size), minimum))
 
 
 def roster(scope, team_id):
@@ -103,22 +110,52 @@ def team_games(scope, team_id):
     return games
 
 
-def team_metrics(scope, team_id):
+def _matches(players, required, excluded):
+    return required.issubset(players) and excluded.isdisjoint(players)
+
+
+def _team_totals(scope, team_id, required, excluded):
     query = game_scope(select(UnitPeriod).join(Game).where(UnitPeriod.team_id == team_id), scope)
     query = _filter_period(query, UnitPeriod.period, scope.period)
     with SessionLocal() as db:
         # Roll up each team-period row exactly once using the lineup metric formulas.
         records = (dict(game_id=row.game_id, team_id=team_id, players=(), stats=row.stats)
-                   for row in db.scalars(query))
+                   for row in db.scalars(query) if _matches(row.players, required, excluded))
         units = combine_units(records, 0)
-    if not units:
+    return units[0] if units else None
+
+
+def team_metrics(scope, team_id):
+    metrics = _team_totals(scope, team_id, set(), set())
+    if metrics is None:
         return None
-    metrics = units[0]
     return {key: value for key, value in metrics.items() if key not in {"key", "team_id", "player_ids", "raw"}}
 
 
-def shot_data(scope, team_id=None, player_ids=None, shooter=None):
+def wowy_units(scope, team_id, required, excluded, minimum):
+    # Keep the WITH peer pool fixed. Do not insert this aggregate into it.
+    peers = _unit_pool(scope, len(required) + len(excluded))
+    total = _team_totals(scope, team_id, required, excluded)
+    if total is None:
+        return None, [], sum(min(u["off_poss"], u["def_poss"]) >= minimum for u in peers)
+    on = "-".join(map(str, sorted(required)))
+    off = "-".join(map(str, sorted(excluded)))
+    total.update(key=f"{team_id}:{on}:without:{off}", player_ids=sorted(required), without_ids=sorted(excluded))
+    unit = add_percentiles([total], minimum, reference=peers)[0]
+
+    # Only complete fives guarantee the excluded players never shared these minutes.
+    fives = _unit_pool(scope, 5)
+    eligible = (u for u in fives if u["team_id"] == team_id
+                and _matches(u["player_ids"], required, excluded))
+    related = sorted(eligible, key=lambda u: u["minutes"], reverse=True)[:6]
+    ranked = add_percentiles(related, minimum, reference=fives)
+    unit, *related = _with_names([unit, *ranked])
+    return unit, related, unit["peer_count"]
+
+
+def shot_data(scope, team_id=None, player_ids=None, shooter=None, *, excluded=frozenset()):
     selected = set(player_ids or [])
+
     with SessionLocal() as db:
         query = game_scope(select(Shot).join(Game),scope)
         if team_id:
@@ -130,7 +167,7 @@ def shot_data(scope, team_id=None, player_ids=None, shooter=None):
         query = _filter_period(query, Shot.period, scope.period)
         shots = [{"id":f"{s.game_id}:{s.event_id}","game_id":s.game_id,"player_id":s.player_id,"period":s.period,
                   "made":bool(s.made),"value":s.value,"x":s.x,"y":s.y,"description":s.description}
-                 for s in db.scalars(query) if selected.issubset(set(s.players))]
+                 for s in db.scalars(query) if s.player_id not in excluded and _matches(s.players, selected, excluded)]
         shooters = {}
         if team_id and not shooter:
             shooter_ids = selected or {s["player_id"] for s in shots}

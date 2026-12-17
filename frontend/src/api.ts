@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import type { Scope } from "./types";
 
 export function query(
@@ -12,7 +12,10 @@ export function query(
   return params.toString();
 }
 
+export const Refreshing = createContext(false);
+
 export function useApi<T>(path: string | null) {
+  const refreshing = useContext(Refreshing);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{
     key: string | null;
@@ -23,7 +26,12 @@ export function useApi<T>(path: string | null) {
   useEffect(() => {
     if (!path) return;
     const controller = new AbortController();
-    setState({ key: path, data: null, error: null, loading: true });
+    setState((previous) => ({
+      key: path,
+      data: previous.key === path ? previous.data : null,
+      error: null,
+      loading: true,
+    }));
     fetch(path, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) {
@@ -49,7 +57,7 @@ export function useApi<T>(path: string | null) {
           });
       });
     return () => controller.abort();
-  }, [path, attempt]);
+  }, [path, attempt, refreshing]);
   const current =
     state.key === path ? state : { data: null, error: null, loading: !!path };
   return { ...current, retry: () => setAttempt((n) => n + 1) };

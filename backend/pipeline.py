@@ -104,6 +104,9 @@ def discover_games(season, season_type):
     games = {str(row["GAME_ID"]): row["GAME_DATE"] for row in data
              if row.get("WL") in ("W", "L") and row.get("PTS") is not None}
     with SessionLocal.begin() as db:
+        previous = db.get(Inventory, (season, season_type))
+        if previous and previous.game_ids and not games:
+            raise ValueError(f"Incomplete NBA game list for {season} {season_type}")
         db.merge(Inventory(season=season, season_type=season_type, game_ids=sorted(games), updated=utcnow()))
     return games
 
@@ -233,7 +236,10 @@ def ingest_game(game_id, season, season_type="Regular Season", refresh=False):
     if str(box.get("gameId")) != game_id:
         raise ValueError("Feed returned a different game ID")
     fetch_json(f"{base}/playbyplay/playbyplay_{game_id}.json", cache / "pbp" / f"live_{game_id}.json", refresh)
-    units, shots = parse_game(game_id, box, cache, recover_starters=True)
+    try:
+        units, shots = parse_game(game_id, box, cache, recover_starters=True)
+    except (ValueError, AttributeError, InvalidNumberOfStartersException) as exc:
+        raise InvalidGameFeed(str(exc)) from exc
     # Validation happens before replacing any published records. Each game is one transaction.
     with SessionLocal.begin() as db:
         for model in (UnitPeriod, Shot, PlayerBox):
@@ -258,7 +264,12 @@ def ingest_game(game_id, season, season_type="Regular Season", refresh=False):
     return {"game_id": game_id, "units": len(units), "shots": len(shots)}
 
 
-def sync_season(season=None, season_type="Regular Season", limit=None, workers=2, recent=False, force=False, game_ids=None):
+class InvalidGameFeed(ValueError):
+    """A final game could not be reconciled with its play-by-play."""
+
+
+def sync_season(season=None, season_type="Regular Season", limit=None, workers=2, recent=False, force=False,
+                game_ids=None, *, checked_since=None, progress=None):
     init_db()
     if not REFRESH_LOCK.acquire(blocking=False):
         raise RuntimeError("Another import is already running in this process")
@@ -269,23 +280,51 @@ def sync_season(season=None, season_type="Regular Season", limit=None, workers=2
         REFRESH_LOCK.release()
         raise RuntimeError("Another import is already running; no second job was started")
     run_id = None
+    started = utcnow()
     try:
         season = season or current_season()
-        with SessionLocal.begin() as db:
-            run = ImportRun(season=season)
-            db.add(run)
-            db.flush()
-            run_id = run.id
         inventory = discover_games(season, season_type) if game_ids is None else {g: "" for g in game_ids}
         cutoff = (datetime.now(ZoneInfo(TIMEZONE)).date() - timedelta(days=7)).isoformat()
         with SessionLocal() as db:
-            sources = dict(db.execute(select(Game.id, Game.source).where(Game.season == season, Game.season_type == season_type)).all())
-            existing = set(sources)
+            existing = {g.id: g for g in db.scalars(select(Game).where(
+                Game.season == season, Game.season_type == season_type))}
+            held_out = set()
+            if checked_since:
+                # Discovery alone doesn't mean an import finished. Only skip games
+                # that were published or rejected for validation in this window.
+                failures = db.scalars(select(ImportRun.errors).where(
+                    ImportRun.season == season, ImportRun.status == "partial",
+                    ImportRun.started >= checked_since))
+                held_out = {e["game_id"] for errors in failures for e in errors
+                            if e.get("game_id") and e.get("validation")}
+
+        def needs_import(gid):
+            game = existing.get(gid)
+            if force:
+                return True
+            if game and game.source != DERIVED_SOURCE:
+                return True
+            if gid in held_out:
+                return False
+            if not game:
+                return True
+            return recent and inventory[gid] >= cutoff and (
+                not checked_since or game.updated < checked_since)
+
         ordered = sorted(inventory, key=lambda g: (inventory[g], g), reverse=recent)
-        pending = [g for g in ordered if force or sources.get(g) != DERIVED_SOURCE or (recent and inventory[g] >= cutoff)]
+        pending = [g for g in ordered if needs_import(g)]
         if limit is not None:
             pending = pending[:limit]
+        if checked_since and not pending:
+            return {"imported": 0, "failed": 0, "expected": len(inventory), "status": "unchanged"}
+        with SessionLocal.begin() as db:
+            run = ImportRun(season=season, started=started, expected=len(inventory))
+            db.add(run)
+            db.flush()
+            run_id = run.id
         imported, errors = 0, []
+        if progress:
+            progress(0, len(pending))
         with ThreadPoolExecutor(max_workers=workers) as pool:
             # Missing games may already have a rejected cached feed. Fetch it again
             # during refreshes so a later provider correction can actually be seen.
@@ -298,10 +337,13 @@ def sync_season(season=None, season_type="Regular Season", limit=None, workers=2
                     imported += 1
                 except Exception as exc:
                     log.exception("Import failed for %s", gid)
-                    errors.append({"game_id": gid, "message": str(exc)[:300]})
+                    errors.append({"game_id": gid, "message": str(exc)[:300],
+                                   "validation": isinstance(exc, InvalidGameFeed)})
                 with SessionLocal.begin() as db:
                     run = db.get(ImportRun, run_id)
                     run.imported, run.expected, run.errors = imported, len(inventory), list(errors)
+                if progress:
+                    progress(imported + len(errors), len(pending))
         status = "partial" if errors else "complete"
         with SessionLocal.begin() as db:
             run = db.get(ImportRun, run_id)
@@ -309,10 +351,10 @@ def sync_season(season=None, season_type="Regular Season", limit=None, workers=2
             run.expected = len(inventory)
         return {"imported": imported, "failed": len(errors), "expected": len(inventory), "status": status}
     except Exception as exc:
-        if run_id is not None:
-            with SessionLocal.begin() as db:
-                run = db.get(ImportRun, run_id)
-                run.status, run.finished, run.errors = "failed", utcnow(), [{"message": str(exc)[:300]}]
+        with SessionLocal.begin() as db:
+            run = db.get(ImportRun, run_id) if run_id else ImportRun(season=season, started=started)
+            run.status, run.finished, run.errors = "failed", utcnow(), [{"message": str(exc)[:300]}]
+            db.add(run)
         raise
     finally:
         disk_lock.release()

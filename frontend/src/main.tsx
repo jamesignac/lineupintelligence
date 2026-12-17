@@ -1,11 +1,9 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import "@fontsource/dm-sans/latin-400.css";
-import "@fontsource/dm-sans/latin-500.css";
-import "@fontsource/dm-sans/latin-600.css";
-import "@fontsource/dm-sans/latin-700.css";
-import "@fontsource/barlow-condensed/latin-700.css";
-import "@fontsource/barlow-condensed/latin-900.css";
+import "@fontsource-variable/space-grotesk";
+import "@fontsource/saira-condensed/700.css";
+import "@fontsource/saira-condensed/latin-900.css";
+import "@fontsource/fugaz-one/latin-400.css";
 import "./styles.css";
 import "./team-colors.css";
 import App from "./App";

@@ -38,14 +38,16 @@ python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 - **Experimenter:** select a season, season type, team and 1–5 players. The default factors are net rating, eFG%, TOV%, rebounding (ORB% and DRB%), free throw rate, and pace with possession volume. Offensive/defensive ratings remain available in the expandable section. Explore percentiles, shooting splits and lineup shots; filter by quarter, overtime and dates.
 - **Lineup viewer:** browse observed 1–5-player units across the NBA. Search players; filter teams, minutes, possessions and metric values; sort, paginate, export the current page as CSV and open a unit in the experimenter.
 - **Player photos and cards:** High-resolution 1040×760 NBA headshots use the selected season and team across rosters, selections, tables, comparisons and profiles. Profile photos use a larger frame and open the original image when clicked. Open a player for averages and an individual shot chart. Archive images are cached separately by resolution, season and team. Missing archives show initials, with no current-team photo substituted into a historical view.
-- **Comparer:** independently select teams and 1–5 players per side; compare performance, sample sizes, percentiles and shots.
+- **Comparer** lets you set up 1–5 players independently on each side. You can compare two different WOWY settings for the same team and players. Shared links preserve the switches on both sides.
 - **Shareable URLs:** scope, analysis/comparison selections and viewer filters survive a reload. Mobile includes a collapsible roster and horizontally scrollable tables.
 
-NBA only for this release. One to four selected players aggregate the team’s actual five-player units containing all selected players. Five players match an exact unit. Unplayed combinations have no observed result; this app does not predict hypothetical lineups.
+**WOWY** uses actual NBA five-player lineups. Each selected card starts on **WITH**. The team must have every WITH player on the court and every **WITHOUT** player off it. For example, set Brunson to WITH and Towns to WITHOUT to see every minute Brunson played without Towns, including games Towns missed. Five WITH cards match an exact lineup. Unplayed combinations show no result.
+
+Percentiles use the same on-court peer group across switches, based on the number of selected cards.
 
 ## Data available locally
 
-Snapshot on November 15, 2026, after backfilling the five completed seasons plus the current season:
+Local snapshot on December 16, 2026, with regular-season results through December 15.
 
 | Season | Type | Validated | Discovered |
 | --- | --- | ---: | ---: |
@@ -59,11 +61,19 @@ Snapshot on November 15, 2026, after backfilling the five completed seasons plus
 | 2024-25 | Playoffs | 84 | 84 |
 | 2025-26 | Regular Season | 1,227 | 1,230 |
 | 2025-26 | Playoffs | 85 | 85 |
-| 2026-27 | Regular Season | 191 | 196 |
+| 2026-27 | Regular Season | 373 | 382 |
 
-**6,751 games and 1,194,756 shots are available. All retained shots have locations. Seventeen games remain held out** because their feeds do not pass validation. All five completed playoff runs are present. Coverage notices and per-season game/shot counts are available through Data & methodology. See [held-out games](docs/coverage.md). Counts change after updates.
+**6,933 games and 1,226,404 shots are available.** All retained shots have locations. Twenty-one games remain held out because their feeds do not pass validation. All five completed playoff runs are present. See Data & methodology for live coverage and [the earlier coverage review](docs/coverage.md) for examples.
 
-Season archives, SQLite, build output and dependencies are ignored by Git and present locally. A fresh checkout needs an import. Only a small compressed real-game regression fixture is tracked.
+Season archives, SQLite, build output and dependencies are ignored by Git and present locally. A fresh checkout starts with the current season on first launch. Use `--history` to populate earlier seasons. Only a small compressed real-game regression fixture is tracked.
+
+## Startup updates
+
+Each API launch checks the NBA's completed regular-season and playoff games for the current season. Opening the web app also requests a check on a running server. Tabs share one background job and reuse its result for five minutes. If discovery fails, a new launch can retry after 30 seconds.
+
+The importer fills gaps, rebuilds outdated derived stats and checks the trailing seven days for corrections. Published games and validation failures already checked since the last configured refresh hour are skipped until the next window. Failed downloads can retry on the next check. New finals are eligible immediately on discovery.
+
+The loading screen shows progress for each season type. **Open saved data** lets you keep working during a refresh. Open views reload their data when the job finishes. If the NBA is unavailable, the app keeps the last validated games and displays a warning. Set `STARTUP_REFRESH=false` in `.env` to disable launch checks independently of the daily scheduler.
 
 ## Import
 
@@ -87,17 +97,17 @@ Season archives, SQLite, build output and dependencies are ignored by Git and pr
 
 ## Daily updates
 
-**Registered in this workspace:** Windows task `LineupIntelligence daily NBA refresh`, at **7:00 AM Eastern**. It runs `scripts/update.ps1` for every season from `HISTORY_START_SEASON` (default: five completed seasons before the current season) through the current season, including regular season and playoffs, while the app is closed. Windows and the task's user session must be available; a missed start runs when available. The local `.env` disables the duplicate API scheduler and identifies `REFRESH_MODE=windows-task`.
+By default the API checks regular-season and playoff games at **7:00 AM Eastern** while the server is running. This daily job covers the five previous seasons and the current one. Set `HISTORY_START_SEASON` to change the range. A file lock prevents concurrent imports sharing a data directory.
 
 The exact runner was exercised against historical data, including logging and playoff import. Task registration and a recorded execution were checked; the available runner log completed with partial coverage. Partial imports exit with code 1 so source exceptions remain visible to operators.
 
-Register on another Windows installation with:
+On Windows, you can run the same history update while the app is closed by registering the optional `LineupIntelligence daily NBA refresh` task.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-daily-task.ps1
 ```
 
-Then set `SCHEDULER_ENABLED=false` and `REFRESH_MODE=windows-task` in `.env`. Alternatively, the default API scheduler refreshes both types at 07:00 America/New_York **while the single API process runs**. The API scheduler uses the same history range, so an intervening season is not silently skipped. Set `HISTORY_START_SEASON` to change the range after verifying source coverage. Use one scheduling method. A file lock prevents concurrent import processes sharing a data directory.
+Then set `SCHEDULER_ENABLED=false` and `REFRESH_MODE=windows-task` in `.env` to avoid running two daily jobs. The task runs `scripts/update.ps1` at 7:00 AM Eastern or after a missed start when Windows and the user session are available.
 
 History refresh logs: `data/daily-history.stdout.log` and `data/daily-history.stderr.log`. Explicit single-season runs also use `daily-regular` and `daily-playoffs` logs. Inspect the task in Task Scheduler. Remove it when unwanted with `Unregister-ScheduledTask -TaskName 'LineupIntelligence daily NBA refresh' -Confirm:$false`.
 
@@ -127,7 +137,9 @@ Photo archives use the official NBA path `https://cdn.nba.com/headshots/nba/{tea
 - `FTA per 100 FGA = 100 * FTA / FGA`.
 - `Pace = 48 * (offensive possessions + defensive possessions) / (2 * shared minutes)`, calculated from unrounded shared seconds. Possession volume shows actual offensive and defensive counts. Pace is consistent with the [NBA's per-48-minute definition](https://www.nba.com/stats/help/glossary); pace and volume describe style/sample size and have no favorable percentile.
 - Percentiles compare the same season, season type, dates, period and unit size. Both offensive and defensive samples must meet the visible threshold. Ties use midranks; lower defensive/turnover rates rank better. Viewer performance/search filters do not change the reference pool. The viewer defaults to all observed units, including small samples; its default percentile qualification remains 20 possessions.
-- Lineup charts include every teammate's field-goal attempt with the selected players on court. Player charts include only that player's attempts. Missing coordinates remain in totals and are disclosed. The default shows individual attempts. The visible-attempt count is explicit; switch to full court to include long-range shots. Density-circle size encodes volume when selected; the color threshold appears in the legend.
+- Lineup charts show shots by the WITH players during matching minutes. If every card is set to WITHOUT, the chart shows all team shots during those minutes. Player charts show only that player's attempts. The chart defaults to FG% and 3PT FG% with makes and attempts. Use **Area** to combine Paint, Midrange and Threes. Choose **All** to reset the areas. The **Result** filter shows all shots, makes or misses within those areas. Each FG% uses both makes and misses for the selected shooters.
+- Paint includes two-pointers inside or on the boundary of the painted lane. Midrange includes other located two-pointers. Threes use the recorded shot value. Attempts without coordinates count toward overall FG% and, for threes, 3PT FG%.
+- Made and missed filters change the plotted shots without changing either percentage. Full court reveals long-range shots. Density circles show volume by size and accuracy by color.
 - Played seconds and possession counts use deduplicated pbpstats base statistics and its substitution attribution. Event-time shooting and possession allocation are distinct; counts can differ from NBA website conventions.
 - Player-card boxscore averages honor season/type/dates; individual shot charts also honor period filters. The card states the difference.
 
@@ -142,7 +154,7 @@ npm.cmd run build --prefix frontend
 npm.cmd run test:e2e --prefix frontend
 ```
 
-For frontend development, run `npm run dev --prefix frontend` alongside FastAPI; Vite proxies `/api` to port 8000. Browser tests use installed Windows Chrome; adjust `frontend/playwright.config.ts` for other platforms. Screenshots go to `artifacts/`.
+For frontend development, run `npm run dev --prefix frontend` alongside FastAPI; Vite proxies `/api` to port 8000. Browser tests use the installed Google Chrome browser. Screenshots go to `artifacts/`.
 
 Python tests cover metrics, percentiles, API inputs/filtering, historical rosters, empty ranges, real-game reconciliation, compatibility, idempotency and failure-safe imports. Starlette currently emits an upstream deprecation warning for its httpx test transport; tests pass.
 
