@@ -2,61 +2,31 @@
 
 Explore NBA lineups, compare how a team plays with or without specific players, and review shot charts for individual games or entire seasons.
 
-The app runs in your browser on your own computer. No account or API key is required. **Keep the terminal window open while you use the app.** The first launch downloads current-season games from the NBA and can take several minutes.
+## Run on Windows or Mac
 
-## Before you start
+**1. Install the prerequisites once.** You need [Git](https://git-scm.com/downloads), [Python 3.12](https://www.python.org/downloads/), and [Node.js 24](https://nodejs.org/en/download) with npm. Node.js 22.12 or later in the 22.x series also works. If the Windows Python installer offers **Add python.exe to PATH**, select it.
 
-1. If you received a ZIP, extract it first. Open the folder that contains `README.md`, `setup.cmd`, and the `frontend` folder.
-2. Install [Python 3.12](https://www.python.org/downloads/). On Windows, select **Add python.exe to PATH** if the installer offers it.
-3. Install [Node.js 24](https://nodejs.org/en/download), which includes npm. If you already have Node.js 22, version 22.12 or later in that series also works.
-4. Stay connected to the internet and follow the steps for [Windows](#windows) or [Mac](#mac). Run one command at a time. If a command fails, see [Troubleshooting](#troubleshooting) before continuing.
+**2. Clone and start the app.** Open a new **PowerShell** window on Windows or **Terminal** on Mac. Run these three commands, one line at a time.
 
-## Windows
-
-In File Explorer, open the app folder. Click the address bar, type `powershell`, and press **Enter**.
-
-### Set up once on Windows
-
-Run the setup script and wait for the **Ready** message.
-
-```powershell
-.\setup.cmd
+```sh
+git clone https://github.com/jamesignac/lineupintelligence.git
+cd lineupintelligence
+node start.mjs
 ```
 
-### Start the app on Windows
+**3. Open [http://127.0.0.1:8000](http://127.0.0.1:8000)** when the terminal says `Uvicorn running`. Keep the terminal open. Press **Ctrl+C** there to stop the app.
 
-Run this command after setup and each time you reopen the app.
+The first run installs the app’s packages, builds the interface, and downloads completed NBA games for the current season. Stay connected to the internet and allow several minutes. You can follow the game import in your browser. The app runs locally without an account or API key.
 
-```powershell
-.\start.cmd
+### Next time
+
+Open PowerShell or Terminal in the `lineupintelligence` folder and run just this command.
+
+```sh
+node start.mjs
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser. To stop the app, press **Ctrl+C** in PowerShell.
-
-## Mac
-
-Open **Terminal**. Type `cd` followed by a space, drag the app folder from Finder into Terminal, then press **Return**. Repeat this whenever you open a new Terminal window.
-
-### Set up once on Mac
-
-These commands create a Python environment, install the dependencies, and build the app.
-
-```bash
-python3.12 -m venv .venv
-.venv/bin/python -m pip install -r requirements.lock.txt
-npm ci --prefix frontend
-npm run build --prefix frontend
-```
-
-### Start the app on Mac
-
-Run this command after setup and each time you reopen the app.
-
-```bash
-.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
-```
-
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser. To stop the app, press **Control+C** in Terminal.
+To get the latest version, stop the app and run `git pull` in that folder before starting it again. The launcher updates dependencies and rebuilds the interface when needed. Your saved games stay in the `data` folder.
 
 ## Try your first analysis
 
@@ -86,18 +56,17 @@ The app saves validated games in `data/lineups.db`. A fresh installation downloa
 - At **7 a.m. Eastern** each day, if the app is running, it also checks the previous five seasons. Downloading that history can use several gigabytes of disk space.
 - If an update fails, previously validated games stay available. Games that fail validation are left out of the results.
 
-### Import games manually
+### Optional imports
 
-Stop the app with **Ctrl+C** and run the command for your computer from the app folder. When it finishes, start the app again and reload the browser.
+Stop the app with **Ctrl+C**. In the same folder, run one of these commands on Windows or Mac. When the import finishes, run `node start.mjs` again.
 
-| What to import | Windows PowerShell | Mac Terminal |
-| --- | --- | --- |
-| Current regular season, including recent corrections | `.\.venv\Scripts\python.exe -m backend.pipeline --recent` | `.venv/bin/python -m backend.pipeline --recent` |
-| Current and previous five seasons, including playoffs | `.\.venv\Scripts\python.exe -m backend.pipeline --history` | `.venv/bin/python -m backend.pipeline --history` |
+- `node start.mjs --history` downloads the current and previous five seasons, including playoffs. This can take a while. You can rerun it to resume.
+- `node start.mjs --recent` checks the current regular season for missing games and recent corrections.
 
 ## Troubleshooting
 
-- **Python or npm is missing.** Reopen PowerShell or Terminal after installing Python and Node.js. Check `python --version` on Windows or `python3.12 --version` on Mac, then `node --version`. Run the first-time setup again from the app folder.
+- **A command is missing.** After installing the prerequisites, reopen PowerShell or Terminal. Check `git --version`, `node --version`, and either `py -3 --version` on Windows or `python3.12 --version` on Mac.
+- **The launcher can’t find `start.mjs`.** Make sure you’re in the cloned folder. Run `cd lineupintelligence` from its parent folder, then `node start.mjs`.
 - **The browser can’t connect.** Check that the start command is still running and that the terminal shows `http://127.0.0.1:8000`. If the port is already in use, check whether the app is already open.
-- **The app has no games.** Check your connection and let the first update finish. If the workspace is still empty, try the manual current-season import above.
+- **The app has no games.** Check your connection and let the first update finish. If the workspace is still empty, stop the app and run `node start.mjs --recent`, then restart it.
 - **A lineup has no results.** Check **Data & methodology** for season coverage. Clear any game selection, reset the dates, and try **Full game**. A combination only appears if the players matched your selections during an imported game.
