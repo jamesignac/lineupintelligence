@@ -5,7 +5,7 @@ from threading import RLock
 from nba_api.stats.static import teams
 from sqlalchemy import case, func, or_, select
 
-from backend.analytics import add_percentiles, combine_units, calculate_metrics
+from backend.analytics import add_percentiles, combine_units
 from backend.db import Game, Inventory, Player, PlayerBox, SessionLocal, Shot, UnitPeriod
 
 TEAMS = {t["id"]: {"id":t["id"], "name":t["full_name"], "abbreviation":t["abbreviation"], "city":t["city"]} for t in teams.get_teams()}

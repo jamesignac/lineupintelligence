@@ -6,5 +6,13 @@ artifacts
 frontend/node_modules
 frontend/dist
 .env
+.env.*
 tests
-__pycache__
+**/__pycache__
+**/*.pyc
+**/*.tsbuildinfo
+**/.DS_Store
+.pytest_cache
+.ruff_cache
+frontend/e2e
+frontend/playwright.config.ts

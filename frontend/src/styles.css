@@ -50,14 +50,12 @@ select {
 button {
   cursor: pointer;
   color: inherit;
+  border: 0;
+  background: none;
 }
 button:disabled {
   cursor: not-allowed;
   opacity: 0.45;
-}
-button {
-  border: 0;
-  background: none;
 }
 button:focus-visible,
 a:focus-visible,
@@ -447,30 +445,15 @@ label {
   margin: 3px 0;
   min-height: 56px;
 }
-.roster-select {
+.profile-link {
   display: flex;
   align-items: center;
+  align-self: stretch;
   gap: 9px;
   flex: 1;
   min-width: 0;
   padding: 10px 7px;
   text-align: left;
-}
-.check-box {
-  border: 1px solid var(--muted);
-  border-radius: 3px;
-  width: 14px;
-  height: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  background: #fff;
-}
-.selected .check-box {
-  background: var(--interactive);
-  border-color: var(--interactive);
-  color: #fff;
 }
 .player-avatar {
   width: 30px;
@@ -501,12 +484,6 @@ label {
 }
 .icon-button:hover {
   background: var(--soft);
-}
-.profile-link {
-  width: 27px;
-  margin-right: 2px;
-  color: var(--muted);
-  flex-shrink: 0;
 }
 .picker-footer {
   border-top: 1px solid var(--line);
@@ -550,32 +527,6 @@ label {
 .unit-heading h2 > span {
   font: 500 12px/1.25 var(--body);
   margin-left: 8px;
-  color: var(--muted);
-}
-.selected-players {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-top: 12px;
-}
-.selected-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  background: var(--highlight);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  white-space: nowrap;
-}
-.selected-chip button:first-child {
-  padding: 4px 2px 4px 7px;
-}
-.selected-chip button:first-child:hover {
-  text-decoration: underline;
-}
-.selected-chip button:last-child {
-  display: flex;
-  padding: 5px 5px 5px 0;
   color: var(--muted);
 }
 .unit-sample {
@@ -1380,19 +1331,6 @@ dd {
   align-items: center;
   padding-right: 25px;
 }
-.profile-monogram {
-  width: 64px;
-  height: 72px;
-  background: var(--highlight);
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 24px;
-  font-weight: 500;
-  color: var(--interactive);
-  flex-shrink: 0;
-}
 .profile-header p {
   font-size: 12px;
   margin-top: 8px;
@@ -1434,17 +1372,6 @@ dd {
 .skip-link:focus {
   top: 10px;
 }
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
 .is-selected {
   background: var(--soft) !important;
 }
@@ -1462,23 +1389,13 @@ dd {
 }
 /* Keep the name column wide enough for long surnames in the narrow sidebar. */
 @media (min-width: 641px) and (max-width: 1250px) {
-  .roster-select {
-    display: grid;
-    grid-template-columns: 32px 1fr;
-    gap: 4px 6px;
+  .profile-link {
+    gap: 6px;
     padding: 7px 5px;
   }
-  .roster-select .player-avatar {
-    grid-area: 1 / 1;
+  .profile-link .player-avatar {
     width: 32px;
     height: 30px;
-  }
-  .roster-select .check-box {
-    grid-area: 2 / 1;
-    justify-self: center;
-  }
-  .roster-name {
-    grid-area: 1 / 2 / 3;
   }
 }
 @media (max-width: 1250px) {
@@ -1810,7 +1727,7 @@ dd {
     margin: 0;
     min-height: 54px;
   }
-  .roster-select {
+  .profile-link {
     gap: 6px;
     padding: 10px 6px;
   }
@@ -1819,10 +1736,6 @@ dd {
   }
   .roster-name small {
     margin-top: 3px;
-  }
-  .profile-link {
-    width: 24px;
-    height: 32px;
   }
   .picker-footer {
     margin-top: 10px;
@@ -2023,11 +1936,6 @@ dd {
   .profile-header {
     gap: 12px;
   }
-  .profile-monogram {
-    width: 48px;
-    height: 58px;
-    font-size: 20px;
-  }
   .profile-header p {
     font-size: 10px;
   }
@@ -2084,7 +1992,7 @@ dd {
   }
   button.mobile-menu,
   .share-button,
-  .profile-link,
+  .roster-select,
   .close-dialog,
   .pagination .icon-button {
     min-width: 44px;
@@ -2094,29 +2002,8 @@ dd {
     height: 44px;
     width: 44px;
   }
-  .selected-chip button {
-    min-height: 44px;
-  }
-  .selected-chip button:first-child {
-    padding: 8px;
-  }
-  .selected-chip button:last-child {
-    min-width: 44px;
-    justify-content: center;
-    padding: 8px;
-  }
-  .selected-players {
-    gap: 8px;
-  }
-  .roster-select {
-    min-height: 44px;
-  }
   .roster-row {
     min-height: 60px;
-  }
-  .profile-link {
-    width: 44px;
-    margin: 0;
   }
   .roster-list {
     grid-template-columns: 1fr;
@@ -2306,11 +2193,6 @@ dd {
 .profile-header > div {
   min-width: 0;
   max-width: 100%;
-}
-.selected-chip button:first-child {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
 }
 .compare-pick .player-avatar {
   flex-shrink: 0;
@@ -2724,25 +2606,18 @@ select,
   border-bottom: 1px dashed var(--ink);
 }
 
-.check-box,
 .roster-row,
 .player-avatar,
 .player-avatar.avatar-small,
 .player-avatar.avatar-profile,
-.selected-chip,
 .compare-pick,
 .team-metrics > div,
 .rank {
   border-radius: 0;
 }
 
-.selected-chip,
 .compare-pick.active {
   background: var(--highlight);
-}
-
-.selected-chip,
-.compare-pick.active {
   border-color: var(--ink);
 }
 
@@ -2917,21 +2792,6 @@ select,
   padding: 8px 12px;
 }
 
-.app-shell .selected-chip {
-  gap: 0;
-  border: 0;
-  background: transparent;
-}
-
-.app-shell .selected-chip button {
-  min-height: 30px;
-  padding-inline: 6px;
-}
-
-.app-shell .selected-chip button + button {
-  border-left: 0;
-}
-
 .app-shell .segmented {
   gap: 4px;
   padding: 0;
@@ -2981,11 +2841,19 @@ select,
 }
 
 .app-shell .roster-select {
-  align-self: stretch;
+  flex-shrink: 0;
+  margin-right: 2px;
+  padding: 0;
 }
 
-.app-shell .profile-link {
-  margin-inline: 0 2px;
+.app-shell .roster-select[aria-checked="true"] {
+  background-color: var(--interactive);
+  color: var(--surface);
+}
+
+.app-shell .roster-select:disabled {
+  border-style: dashed;
+  box-shadow: none;
 }
 
 .team-game-list {
@@ -3020,6 +2888,10 @@ select,
     background-color: var(--soft);
   }
 
+  .app-shell .roster-select[aria-checked="true"]:hover:not(:disabled) {
+    background-color: var(--ink);
+  }
+
 }
 
 .app-shell :is(button, a[href], select, summary, .team-game-row):active:not(:disabled) {
@@ -3028,7 +2900,7 @@ select,
 }
 
 @media (max-width: 640px) {
-  .app-shell :is(.selected-chip button, .table-player, .analyze-link) {
+  .app-shell :is(.table-player, .analyze-link) {
     min-height: 44px;
   }
 }

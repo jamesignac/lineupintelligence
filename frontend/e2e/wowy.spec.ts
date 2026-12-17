@@ -3,6 +3,24 @@ import { expect, test } from "@playwright/test";
 const pair = "1628973,1626157";
 const knicks = `season=2026-27&team=1610612752&players=${pair}`;
 
+test("the player and With/Without switch lift as a single card", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/?" + knicks);
+  const card = page.locator(".selected-chip").first();
+  const profile = card.locator(".wowy-player button").first();
+  const toggle = card.getByRole("radiogroup");
+  for (const target of [profile, toggle]) {
+    await page.mouse.move(0, 0);
+    await expect(card).toHaveCSS("transform", "none");
+    await target.hover();
+    await expect(card).not.toHaveCSS("transform", "none");
+    await expect(profile).toHaveCSS("transform", "none");
+    await expect(toggle).toHaveCSS("transform", "none");
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(card).toHaveCSS("transform", "none");
+});
+
 test("WOWY covers all four Knicks combinations and remembers individual settings", async ({
   page,
   request,
@@ -73,10 +91,7 @@ test("WOWY covers all four Knicks combinations and remembers individual settings
   ).toHaveCount(2);
   await page.getByRole("button", { name: "Remove Jalen Brunson" }).click();
   await expect(page).toHaveURL(/without=1626157(&|$)/);
-  await page
-    .locator(".roster-select")
-    .filter({ hasText: "Jalen Brunson" })
-    .click();
+  await page.getByRole("checkbox", { name: "Select Jalen Brunson" }).check();
   await expect(
     brunson.getByRole("radio", { name: "With", exact: true }),
   ).toBeChecked();

@@ -131,6 +131,38 @@ test("experimenter, player card, period filters and shareable selection", async 
   expect(errors).toEqual([]);
 });
 
+test("roster cards open profiles and only the right checkbox changes the lineup", async ({
+  page,
+}) => {
+  await page.goto(
+    "/?season=2024-25&team=1610612738&players=1628369,1627759,1628401",
+  );
+  const roster = page.locator(".roster-list");
+  const selected = roster.getByRole("checkbox", { checked: true });
+  await expect(selected).toHaveCount(3);
+  const tatum = roster.getByRole("checkbox", { name: "Select Jayson Tatum" });
+  await tatum.uncheck();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator(".selected-chip")).toHaveCount(2);
+  await tatum.press("Space");
+  await expect(tatum).toBeChecked();
+  const available = roster.getByRole("checkbox", { checked: false });
+  await available.first().check();
+  await available.first().check();
+  await expect(selected).toHaveCount(5);
+  await expect(available.first()).toBeDisabled();
+
+  const next = roster
+    .locator(".roster-row")
+    .filter({ has: page.locator(":disabled") })
+    .first();
+  await next.locator(".player-avatar").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("button", { name: "Close player card" }).click();
+  await expect(selected).toHaveCount(5);
+  await expect(page.locator(".selected-chip")).toHaveCount(5);
+});
+
 test("viewer sorts, filters, paginates and opens a lineup", async ({
   page,
 }) => {

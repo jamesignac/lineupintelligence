@@ -9,9 +9,7 @@
   padding: var(--inset);
   color: var(--surface);
   background: var(--ink);
-  transition:
-    transform 140ms ease-out,
-    box-shadow 140ms ease-out;
+  transition: box-shadow 140ms ease-out;
 }
 
 .wowy-pill::before {
@@ -69,12 +67,6 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .wowy-pill:hover {
-    box-shadow:
-      0 0 0 2px var(--surface),
-      3px 4px 0 1px var(--ink);
-  }
-
   .wowy-pill label:hover:has(input:not(:checked)) {
     color: var(--ink);
     background-color: var(--powder);
@@ -86,14 +78,7 @@
   }
 }
 
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .wowy-pill:hover {
-    transform: translateY(-1px) scale(1.025);
-  }
-}
-
 .wowy-pill:has(input:active) {
-  transform: none;
   box-shadow:
     0 0 0 2px var(--surface),
     1px 1px 0 1px var(--ink);
@@ -121,8 +106,9 @@
 }
 
 .app-shell .selected-players {
+  display: flex;
+  flex-wrap: wrap;
   grid-column: 1 / -1;
-  margin-top: 0;
   gap: 14px;
   width: 100%;
 }
@@ -137,8 +123,23 @@
   border: 2px solid var(--ink);
   box-shadow: 3px 3px var(--ink);
   background: var(--surface);
+  white-space: nowrap;
   padding-bottom: 9px;
   gap: 9px;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .app-shell .selected-players .selected-chip {
+    transition:
+      box-shadow 160ms ease,
+      transform 160ms cubic-bezier(.2, .75, .35, 1);
+  }
+
+  .app-shell .selected-players .selected-chip:hover {
+    z-index: 1;
+    box-shadow: 4px 5px var(--ink);
+    transform: translateY(-1px) scale(1.035);
+  }
 }
 
 .wowy-player {
@@ -147,7 +148,11 @@
   border-bottom: 2px solid var(--ink);
 }
 
-.app-shell .selected-chip .wowy-player button {
+/* Keep the shared button hover and press effects from moving part of the card. */
+.app-shell .selected-players .selected-chip .wowy-player button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border: 0;
   box-shadow: none;
   transform: none;
@@ -155,14 +160,15 @@
 
 .app-shell .selected-chip .wowy-player button:first-child {
   flex: 1;
-  display: flex;
   flex-direction: column;
-  justify-content: center;
   gap: 6px;
   padding: 8px;
-  align-items: center;
   text-align: center;
   text-wrap: balance;
+}
+
+.wowy-player button:first-child:hover {
+  text-decoration: underline;
 }
 
 .wowy-player .player-avatar {
@@ -180,8 +186,6 @@
   width: 32px;
   height: 32px;
   padding: 0;
-  align-items: center;
-  justify-content: center;
   border-left: 1px solid var(--ink);
   border-bottom: 1px solid var(--ink);
   color: var(--ink);

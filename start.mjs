@@ -64,8 +64,8 @@ function npm(...args) {
 
 function main() {
   const mode = process.argv[2];
-  if (process.argv.length > 3 || (mode && !["--history", "--recent"].includes(mode))) {
-    throw new Error("Usage: node start.mjs [--history | --recent]");
+  if (process.argv.length > 3 || (mode && !["--setup", "--history", "--recent"].includes(mode))) {
+    throw new Error("Usage: node start.mjs [--setup | --history | --recent]");
   }
   if (major < 20 || (major === 20 && minor < 11)) {
     throw new Error("Install Node.js 24 from https://nodejs.org/ and reopen your terminal.");
@@ -75,7 +75,7 @@ function main() {
     console.log("Installing Python packages…");
     run(python, "-m", "pip", "install", "-r", "requirements.lock.txt");
   });
-  if (mode) {
+  if (mode === "--history" || mode === "--recent") {
     run(python, "-m", "backend.pipeline", mode);
     return;
   }
@@ -95,6 +95,8 @@ function main() {
     console.log("Building the web app…");
     npm("run", "build");
   }, "frontend/dist/index.html");
+
+  if (mode === "--setup") return;
 
   console.log("\nOpen http://127.0.0.1:8000 in your browser. Press Ctrl+C here to stop.\n");
   run(python, "-m", "uvicorn", "backend.main:app", "--host", "127.0.0.1", "--port", "8000");

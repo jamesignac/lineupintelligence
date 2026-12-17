@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import func, select
 
 from backend import pipeline
-from backend.db import Game, SessionLocal, Shot, UnitPeriod
+from backend.db import Game, SessionLocal, Shot
 
 
 @pytest.fixture

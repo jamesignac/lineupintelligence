@@ -33,7 +33,7 @@ To get the latest version, stop the app and run `git pull` in that folder before
 ## Try your first analysis
 
 1. Open **Experimenter**. Choose a season, **Regular Season** or **Playoffs**, and a team. Start with **Full game**.
-2. Select two teammates. Remove any extra selections with the **×** on each player card. Set both players to **With** and check the minutes, possessions, and net rating for their time together.
+2. Use the checkboxes on the right of the roster to select two teammates. Click a player’s photo or name to open their profile without changing your lineup. Set both players to **With** and check the minutes, possessions, and net rating for their time together.
 3. Switch the second player to **Without**. The results now cover minutes when the first player was on the floor and the second was off, including games the second player missed.
 4. For a side-by-side comparison, open **Compare lineups**. Choose the same team and players for **Lineup A** and **Lineup B**. Set the second player to **With** in A and **Without** in B.
 

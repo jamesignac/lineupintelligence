@@ -197,8 +197,8 @@ export function PlayerPicker({
         </button>
       </div>
       <p className="muted picker-help">
-        Select 1–5 players. Set each card to WITH for minutes on court or
-        WITHOUT for minutes off.
+        Open a player’s card to see their stats. Check the box on the right to
+        select 1–5 players.
       </p>
       <div className="roster-content">
         <label className="search-input">
@@ -220,44 +220,52 @@ export function PlayerPicker({
           </Empty>
         ) : (
           <div className="roster-list">
-            {visible.map((p) => (
-              <div
-                className={`roster-row ${selected.includes(p.id) ? "selected" : ""}`}
-                key={p.id}
-              >
-                <button
-                  className="roster-select team-color"
-                  aria-pressed={selected.includes(p.id)}
-                  disabled={!selected.includes(p.id) && selected.length === 5}
-                  onClick={() => toggle(p.id)}
-                >
-                  <span className="check-box">
-                    {selected.includes(p.id) && <Check size={12} />}
-                  </span>
-                  <PlayerAvatar
-                    id={p.id}
-                    name={p.name}
-                    season={season}
-                    teamId={teamId}
-                  />
-                  <span className="roster-name">
-                    {p.name}
-                    <small>
-                      {p.position || "Player"}
-                      {p.jersey && ` · #${p.jersey}`}
-                    </small>
-                  </span>
-                </button>
-                <button
-                  className="icon-button profile-link team-color"
-                  title={`Open ${p.name}'s player card`}
-                  aria-label={`Open player card for ${p.name}`}
-                  onClick={() => onProfile(p.id, teamId)}
-                >
-                  <ArrowUpRight size={15} />
-                </button>
-              </div>
-            ))}
+            {visible.map((p) => {
+              const checked = selected.includes(p.id);
+              const atLimit = !checked && selected.length === 5;
+              return (
+                <div className="roster-row" key={p.id}>
+                  <button
+                    className={`profile-link team-color ${checked ? "team-color-strong" : ""}`}
+                    title={`Open ${p.name}'s player card`}
+                    aria-label={`Open player card for ${p.name}`}
+                    aria-haspopup="dialog"
+                    onClick={() => onProfile(p.id, teamId)}
+                  >
+                    <PlayerAvatar
+                      id={p.id}
+                      name={p.name}
+                      season={season}
+                      teamId={teamId}
+                    />
+                    <span className="roster-name">
+                      {p.name}
+                      <small>
+                        {p.position || "Player"}
+                        {p.jersey && ` · #${p.jersey}`}
+                      </small>
+                    </span>
+                  </button>
+                  <button
+                    className="icon-button roster-select"
+                    role="checkbox"
+                    aria-checked={checked}
+                    aria-label={`Select ${p.name}`}
+                    title={
+                      atLimit
+                        ? "Uncheck a player first"
+                        : `${checked ? "Deselect" : "Select"} ${p.name}`
+                    }
+                    disabled={atLimit}
+                    onClick={() => toggle(p.id)}
+                  >
+                    {checked && (
+                      <Check size={21} strokeWidth={3} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              );
+            })}
             {!visible.length && (
               <p className="muted">No teammates match “{search}”.</p>
             )}

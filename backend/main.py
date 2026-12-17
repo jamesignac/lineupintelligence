@@ -1,18 +1,17 @@
 from contextlib import asynccontextmanager
 from datetime import date
 import logging
-from pathlib import Path
 from typing import Annotated, Literal
 
 from apscheduler.executors.pool import ThreadPoolExecutor
 from apscheduler.schedulers.background import BackgroundScheduler
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query
 from fastapi import Path as PathParam
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from backend import queries
 from backend.config import HISTORY_START_SEASON, REFRESH_HOUR, REFRESH_MODE, ROOT, SCHEDULER_ENABLED, STARTUP_REFRESH, TIMEZONE
