@@ -4,7 +4,9 @@ Explore NBA lineups, compare how a team plays with or without specific players, 
 
 ## Run on Windows or Mac
 
-**1. Install the prerequisites once.** You need [Git](https://git-scm.com/downloads), [Python 3.12](https://www.python.org/downloads/), and [Node.js 24](https://nodejs.org/en/download) with npm. Node.js 22.12 or later in the 22.x series also works. If the Windows Python installer offers **Add python.exe to PATH**, select it.
+**1. Install the prerequisites once.** Install [Git](https://git-scm.com/downloads), [Python 3.12](https://www.python.org/downloads/), and [Node.js 24](https://nodejs.org/en/download) with npm. If the Windows Python installer offers **Add python.exe to PATH**, select it.
+
+Already have Node.js 20.11 or newer? You can keep it. When the web app needs a newer version to build, npm downloads Node.js 24 into its cache and uses it for that step. Your system installation stays unchanged.
 
 **2. Clone and start the app.** Open a new **PowerShell** window on Windows or **Terminal** on Mac. Run these three commands, one line at a time.
 

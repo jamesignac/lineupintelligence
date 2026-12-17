@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 process.chdir(fileURLToPath(new URL(".", import.meta.url)));
 const windows = process.platform === "win32";
 const python = windows ? ".venv\\Scripts\\python.exe" : ".venv/bin/python";
+const [major, minor] = process.versions.node.split(".").map(Number);
 
 function run(command, ...args) {
   const result = spawnSync(command, args, { stdio: "inherit" });
@@ -49,6 +50,13 @@ function prepare(marker, inputs, action, output = marker) {
 }
 
 function npm(...args) {
+  // Vite needs Node 20.19+ on the 20.x line, or 22.12+. Only fetch a
+  // build runtime when needed, leaving the system Node installation alone.
+  const compatible = (major === 20 && minor >= 19) || (major === 22 && minor >= 12) || major > 22;
+  if (!compatible) {
+    console.log(`Using Node 24 from npm for this step (installed: ${process.version}).`);
+    args = ["exec", "--yes", "--package=node@24.24.0", "--", "npm", ...args];
+  }
   // Windows ships npm as a command script. Only pass fixed arguments to cmd.
   if (windows) run("cmd.exe", "/d", "/c", "npm.cmd", ...args, "--prefix", "frontend");
   else run("npm", ...args, "--prefix", "frontend");
@@ -59,8 +67,7 @@ function main() {
   if (process.argv.length > 3 || (mode && !["--history", "--recent"].includes(mode))) {
     throw new Error("Usage: node start.mjs [--history | --recent]");
   }
-  const [major, minor] = process.versions.node.split(".").map(Number);
-  if (major < 22 || (major === 22 && minor < 12)) {
+  if (major < 20 || (major === 20 && minor < 11)) {
     throw new Error("Install Node.js 24 from https://nodejs.org/ and reopen your terminal.");
   }
   ensurePython();
@@ -76,7 +83,7 @@ function main() {
   const packages = ["frontend/package.json", "frontend/package-lock.json"];
   const sources = readdirSync("frontend/src", { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
-    .map((entry) => `${entry.parentPath}/${entry.name}`)
+    .map((entry) => `${entry.parentPath ?? entry.path}/${entry.name}`)
     .sort();
   prepare("frontend/dist/.lineup-build", [
     ...packages, ...sources, "frontend/index.html", "frontend/tsconfig.json", "frontend/vite.config.ts",
